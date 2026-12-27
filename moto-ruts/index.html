@@ -148,7 +148,7 @@
             <button class="btn" id="rutBtn" type="button">Ruts: on</button>
             <button class="btn" id="groomBtn" type="button">Groom</button>
           </div>
-          <div style="margin-top:6px;font-size:11px;opacity:.7">Build 5 · rider and bike weight</div>
+          <div style="margin-top:6px;font-size:11px;opacity:.7">Build 6 · runs from a downloaded file too</div>
         </div>
       </section>
     </div>
@@ -167,7 +167,7 @@
 
   <div class="overlay" id="intro">
     <div class="card"><div class="card-body">
-      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 5</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
+      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 6</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
       <h1>Moto Track <em>Builder</em></h1>
       <p>The dirt ruts up as you ride: every lap cuts your line deeper, and the rut walls hold you through the corner. The track is mostly built: a start gate, tabletops, a double, berms and a whoop section. The excavator is parked in the infield with a pile of fresh dirt. Hop off, reshape the jumps, then ride what you built. Land with the bike matched to the downslope and you keep your speed. <b>Whip it:</b> hold the stick over in the air and let go before you land. <b>Scrub:</b> lean forward and steer as you leave the lip to stay low. <b>Preload:</b> lean forward up the face, then snap back at the lip for more height. <b>Backflip:</b> preload, keep holding back, then let go as you come around. <b>Full gas lifts the front</b>; lean back too long and it loops out, lean forward to keep it down. Steer into a corner and watch the bars: the rider countersteers, a quick push the wrong way that drops the bike into its lean.</p>
       <div class="ctl">
@@ -190,7 +190,22 @@
     </div></div>
   </div>
 </div>
-<script type="importmap">{"imports":{"three":"../bedrock-claim/vendor/three.module.js"}}</script>
+<script>
+// On the website the 3D engine sits next to the game. Anywhere else (a downloaded copy, a preview, an artifact) fetch it from the CDN.
+(() => {
+  const home = /(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) && location.protocol !== 'file:';
+  const m = document.createElement('script'); m.type = 'importmap';
+  m.textContent = JSON.stringify({ imports: { three: home ? '../bedrock-claim/vendor/three.module.js' : 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js' } });
+  document.currentScript.after(m);
+  // If the game still cannot start, say so instead of leaving a dead Ride button
+  addEventListener('load', () => setTimeout(() => {
+    if (window.__mtb) return;
+    const b = document.getElementById('start'), p = document.createElement('p'); b.disabled = true; b.textContent = 'Could not start';
+    p.style.color = '#ff8a5c'; p.textContent = 'The 3D engine did not load. Check your internet connection and refresh, or open the game from its web link instead of this copy.';
+    b.parentNode.before(p);
+  }, 1500));
+})();
+</script>
 <script type="module">
 import * as THREE from 'three';
 (() => {
