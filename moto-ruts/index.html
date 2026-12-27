@@ -59,6 +59,7 @@
   .jump span{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
   .btns{display:flex;flex-wrap:wrap;gap:6px}
   .btn{pointer-events:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:var(--muted);border:1px solid #4d463b;border-radius:3px;padding:6px 9px;cursor:pointer}
+  .more{display:none}
   .btn:hover{color:var(--ink);border-color:var(--muted)}
   .btn.warn{color:var(--moto);border-color:var(--moto)}
   .btn:focus-visible,.big:focus-visible,.ghost:focus-visible{outline:2px solid var(--plate);outline-offset:2px}
@@ -119,11 +120,27 @@
   .touch .rig{width:auto;min-width:140px;max-width:26vw}
   .touch .rig .eyebrow{display:none}
   .touch h2{font-size:18px}
-  .touch .timing{width:min(210px,30vw)}
-  .touch .laptime{font-size:24px}
+  .touch .hud{padding-top:8px}
+  /* phones: a slim strip that never reaches the right thumb stick. Menu opens the rest */
+  .touch .timing{width:min(196px,30vw);position:relative}
+  .touch .panel{pointer-events:none}
+  .touch .timing .panel-body{padding:5px 9px 7px;gap:2px 8px;grid-template-columns:auto 1fr;align-items:center}
+  .touch .timing .panel-body>*{grid-column:1/-1}
+  .touch .timing .eyebrow{font-size:9.5px;line-height:28px;padding-right:56px;white-space:nowrap;overflow:hidden}
+  .touch .timing .place{grid-column:1;display:block}.touch .timing .place[hidden]{display:none}
+  .touch .timing:not(.open) .place span,.touch .timing:not(.open) .splits,.touch .timing:not(.open) .status,.touch .timing:not(.open) .btns,.touch .timing:not(.open) .build,.touch .timing:not(.open) #jStat{display:none!important}
+  .touch:has(.timing.open) .tbtns{display:none}
+  .touch .gauge-row{gap:10px;white-space:nowrap}
+  .touch .timing.open .place{display:flex;gap:6px;grid-column:1/-1}
+  .touch .timing .laptime{grid-column:auto/-1}
+  .touch .timing .jump{padding-top:2px;border:0}
+  .touch .more{display:block;position:absolute;right:5px;top:8px;min-height:30px;padding:4px 9px;z-index:1;background:var(--panel)}
+  .touch .timing.open{pointer-events:auto}
+  .touch .timing.open .btn{min-height:32px}
+  .touch .laptime{font-size:20px}
   .touch .splits,.touch .status{font-size:11px}
   .touch .jump b{font-size:14px}
-  .touch .minimap{display:block;top:16px;bottom:auto;right:auto;left:50%;transform:translateX(-50%);width:96px;height:96px}
+  .touch .minimap{display:block;top:8px;bottom:auto;right:auto;left:50%;transform:translateX(-50%);width:80px;height:80px}
   .touch .bottom{padding-left:180px;padding-right:330px}
   .rotate{z-index:5;background:rgba(15,13,10,.94)}
   .rotate .card-body{justify-items:center;text-align:center}
@@ -148,8 +165,9 @@
           </div>
         </div>
       </section>
-      <section class="panel timing">
+      <section class="panel timing" id="timing">
         <div class="panel-body">
+          <button class="btn more" id="moreBtn" type="button" aria-expanded="false">Menu</button>
           <div class="eyebrow" id="lapNo">Practice · gate start</div>
           <div class="place" id="place" hidden></div>
           <div class="laptime idle" id="lapTime">0:00.00</div>
@@ -165,7 +183,7 @@
             <button class="btn" id="rutBtn" type="button">Ruts: on</button>
             <button class="btn" id="groomBtn" type="button">Groom</button>
           </div>
-          <div style="margin-top:6px;font-size:11px;opacity:.7">Build 7 · racing, #69 and #27</div>
+          <div class="build" style="margin-top:6px;font-size:11px;opacity:.7">Build 8 · slim phone screen</div>
         </div>
       </section>
     </div>
@@ -189,7 +207,7 @@
 
   <div class="overlay" id="intro">
     <div class="card"><div class="card-body">
-      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 7</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
+      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 8</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
       <h1>Moto Track <em>Builder</em></h1>
       <div class="row">
         <div class="who" role="group" aria-label="Pick your rider"><button id="pickJJ" type="button">#69 JJ</button><button id="pickJosh" type="button">#27 JOSH</button></div>
@@ -1400,6 +1418,9 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
     resize(); checkRotate();
   }
+  function openMenu(on) { $('timing').classList.toggle('open', on); setText('moreBtn', on ? 'Close' : 'Menu'); $('moreBtn').setAttribute('aria-expanded', on); }
+  $('moreBtn').addEventListener('click', () => openMenu(!$('timing').classList.contains('open')));
+  for (const id of ['gateBtn', 'resetTrack', 'rutBtn', 'groomBtn']) $(id).addEventListener('click', () => { if (touch.on) openMenu(false); });
   const stickEl = k => $(k === 'L' ? 'stickL' : 'stickR');
   function stickHome(k) {
     const el = stickEl(k), x = k === 'L' ? 96 : innerWidth - 96, y = innerHeight - 92;
@@ -1421,6 +1442,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     if (k === 'L') { touch.lx = dead(dx / STICK_R); touch.ly = dead(dy / STICK_R); } else { touch.rx = dead(dx / STICK_R); touch.ry = dead(dy / STICK_R); }
   }
   layer.addEventListener('pointerdown', e => {
+    openMenu(false);
     if (!started) return;
     const k = e.clientX < innerWidth / 2 ? 'L' : 'R';
     if (touch[k]) return;
