@@ -1045,8 +1045,15 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     for (const s of [1, -1]) { const t = part('thigh', op), sh = part('shin', op), u = part('up', op), f = part('fore', op); t.position.set(0.11 * s, 0, 0.24); sh.position.set(0.11 * s, -0.2, 0.5); sh.rotation.x = Math.PI / 2; u.position.set(0.23 * s, 0.36, 0.06); u.rotation.x = 1.0; f.position.set(0.27 * s, 0.22, 0.28); f.rotation.x = 0.1; }
     return { g, swingG: swing, boomG: boom, stickG: stick, bucketG: bucket, load, rams, op };
   }
-  function poseExcavator(t, active) {
-    ex.op.visible = active; ex.bucketG.rotation.x = -0.75 - t * 1.5; ex.g.updateMatrixWorld(true);
+  function poseExcavator(t, active, px, pz, dt) {
+    // reach the bucket down to just above the aim ring, so what you see is where it digs
+    let top = -99; for (const [i, j] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) top = Math.max(top, heightAt(px + i, pz + j) - (i || j ? 0.25 : 0));
+    ex.hover = ex.hover === undefined ? top : lerp(ex.hover, top, 1 - Math.exp(-7 * dt));
+    ex.g.updateMatrixWorld(true); vA.set(px, ex.hover + lerp(1.35, 0.5, t), pz); ex.swingG.worldToLocal(vA);
+    const dz = vA.z + 0.4 - 1.0, dy = vA.y - 1.7, L1 = 3.2, L2 = 2.2, d = clamp(Math.hypot(dz, dy), 1.3, L1 + L2 - 0.03);
+    const boom = -(Math.atan2(dy, dz) + Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1))), stick = Math.PI - Math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1));
+    ex.boomG.rotation.x = boom; ex.stickG.rotation.x = stick;
+    ex.op.visible = active; ex.bucketG.rotation.x = -0.9 * t - boom - stick; ex.g.updateMatrixWorld(true);
     for (const r of ex.rams) { vA.copy(r.a); r.A.localToWorld(vA); ex.swingG.worldToLocal(vA); vB.copy(r.b); r.B.localToWorld(vB); ex.swingG.worldToLocal(vB); vP.lerpVectors(vA, vB, 0.58); setBone(r.barrel, vA, vP); setBone(r.rod, vA, vB); }
   }
 
@@ -1056,8 +1063,8 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   scene.add(ex.g);
   const walker = { x: 0, z: 0, yaw: 0, walk: 0, ...makeRider(scene) };
   // where the bucket will bite
-  const aim = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.6, 28), new THREE.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.8, depthWrite: false }));
-  aim.rotation.x = -Math.PI / 2; scene.add(aim);
+  const aim = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.6, 28), new THREE.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.8, depthWrite: false, depthTest: false }));
+  aim.rotation.x = -Math.PI / 2; aim.renderOrder = 5; scene.add(aim);
 
   // ================= Arena =================
   // Everything here is scenery: nothing in this block is read by the bike physics.
@@ -1743,7 +1750,6 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       hyd = Math.max(Math.abs(tI.swing), Math.abs(tI.reach) * 0.6);
     }
     ex.swingG.rotation.y = ex.swing;
-    ex.stickG.rotation.x = 1.2 - (ex.reach - 4.8) * 0.42;
     const a = ex.yaw + ex.swing, px = ex.x + Math.sin(a) * ex.reach, pz = ex.z + Math.cos(a) * ex.reach;
     if (ex.anim >= 0) {
       const prev = ex.anim; ex.anim += dt / 0.8; hyd = 0.8;
@@ -1751,7 +1757,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
         if (ex.bucket <= 0) {
           const got = scoop(px, pz, 1.7, 2.6);
           if (got > 0.05) { ex.bucket = got; sfx.crunch(); }
-          else toast('Nothing to scoop there. Swing the bucket over dirt: the pile, a jump or a berm.', 2.4);
+          else toast('Nothing to scoop there. Put the yellow ring on dirt: the pile, a jump or a berm.', 2.4);
         } else { deposit(px, pz, ex.bucket, 1.5); ex.bucket = 0; sfx.crunch(); }
       }
       if (ex.anim >= 1) ex.anim = -1;
@@ -1759,8 +1765,8 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     let smoothing = false;
     if (active && tI.smooth && ex.anim < 0) { smooth(px, pz, 1.8); smoothing = true; hyd = 0.5; }
     const t = ex.anim >= 0 ? Math.sin(Math.PI * ex.anim) : smoothing ? 1 : 0;
-    ex.boomG.rotation.x = lerp(ex.boomG.rotation.x, lerp(-0.45, 0.12, t), smoothing ? 0.3 : 1);
-    ex.load.visible = ex.bucket > 0; poseExcavator(t, active);
+    ex.dip = lerp(ex.dip || 0, t, smoothing ? 0.3 : 1);
+    ex.load.visible = ex.bucket > 0;
     // pose on the ground
     const f = [Math.sin(ex.yaw), Math.cos(ex.yaw)], l = [f[1], -f[0]];
     const hf = heightAt(ex.x + f[0] * 1.8, ex.z + f[1] * 1.8), hb = heightAt(ex.x - f[0] * 1.8, ex.z - f[1] * 1.8);
@@ -1769,6 +1775,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     ex.pitch = lerp(ex.pitch, -Math.atan2(hf - hb, 3.6), k); ex.roll = lerp(ex.roll, Math.atan2(hl - hr, 2.6), k);
     ex.g.position.set(ex.x, Math.max(heightAt(ex.x, ex.z), (hf + hb + hl + hr) / 4), ex.z);
     ex.g.rotation.order = 'YXZ'; ex.g.rotation.set(ex.pitch, ex.yaw, ex.roll);
+    poseExcavator(ex.dip, active, px, pz, dt);
     aim.visible = active;
     aim.position.set(px, heightAt(px, pz) + 0.08, pz);
     aim.material.color.setHex(ex.bucket > 0 ? 0xff5a1f : 0xffd21f);
