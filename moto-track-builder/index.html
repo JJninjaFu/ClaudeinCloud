@@ -504,9 +504,10 @@
     const arms = [1, -1].map(sd => ({ sd, up: bone(0.1, JERSEY), fore: bone(0.09, JERSEY) }));
     const torso = new THREE.Group(); rider.add(torso);
     box(torso, 0.4, 0.55, 0.24, JERSEY, 0, 0.3, 0);
-    box(torso, 0.3, 0.3, 0.34, 0xf4efe6, 0, 0.72, 0.06); box(torso, 0.24, 0.09, 0.06, DARK, 0, 0.73, 0.24);
-    box(torso, 0.32, 0.05, 0.14, ORANGE, 0, 0.88, 0.2); box(torso, 0.16, 0.1, 0.12, 0xf4efe6, 0, 0.62, 0.26);
-    return { g, body, wheels, rider, torso, front, grips, legs, arms };
+    const head = new THREE.Group(); head.position.set(0, 0.6, 0.04); torso.add(head);
+    box(head, 0.3, 0.3, 0.34, 0xf4efe6, 0, 0.12, 0.02); box(head, 0.24, 0.09, 0.06, DARK, 0, 0.13, 0.2);
+    box(head, 0.32, 0.05, 0.14, ORANGE, 0, 0.28, 0.16); box(head, 0.16, 0.1, 0.12, 0xf4efe6, 0, 0.02, 0.22);
+    return { g, body, wheels, rider, torso, head, front, grips, legs, arms };
   }
   function makeExcavator() {
     const g = new THREE.Group();
@@ -525,7 +526,7 @@
     return { g, swingG: swing, boomG: boom, stickG: stick, load };
   }
 
-  const bike = Object.assign({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, crashed: false, crashT: 0, spin: 0, gp: 0 }, makeBike());
+  const bike = Object.assign({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, stand: 0, crashed: false, crashT: 0, spin: 0, gp: 0 }, makeBike());
   scene.add(bike.g);
   const ex = Object.assign({ x: -1.5, z: 20, yaw: Math.PI / 2, speed: 0, swing: 0, reach: 5, bucket: 0, anim: -1, pitch: 0, roll: 0, r: 2.3 }, makeExcavator());
   scene.add(ex.g);
@@ -958,7 +959,7 @@
       const yawRate = clamp(bike.v, -3, 30) * k;
       bike.yaw += yawRate * h;
       const leanG = bike.v * bike.v * lerp(bike.turnK, bike.tip, fast) / denom / 9.8;
-      bike.roll = -clamp(Math.atan(leanG), -0.75, 0.75);
+      bike.roll = -clamp(Math.atan(leanG), -0.9, 0.9);
       bike.x += f[0] * bike.v * h; bike.z += f[1] * bike.v * h;
       // packing loose dirt under the wheels
       if (loose && Math.abs(bike.v) > 2 && Math.random() < 0.3) { packed[ci] = 1; markRegion(bike.x, bike.z, 1); }
@@ -1026,13 +1027,13 @@
       const want = !bike.air && !bike.crashed && side === q.sd && bike.v > 4 ? sstep(0.3, 0.55, Math.abs(lean)) : 0;
       q.out += (want - q.out) * (1 - Math.exp(-(want > q.out ? 11 : 7) * dt));
       vA.set(q.sd * 0.13, 0.0, 0.02).applyMatrix4(bike.rider.matrix);
-      const fx = 0.44, rel = Math.max(0, Math.abs(lean) - Math.max(0, -bike.bankA * side));
-      const gy = clamp((0.14 + fx * Math.sin(rel)) / Math.cos(rel), 0.14, 0.75); // boot height that clears the ground
-      vC.set(q.sd * lerp(0.2, fx, q.out), lerp(0.5, gy, q.out), lerp(0.12, 0.62, q.out));
+      const fx = 0.42, rel = Math.max(0, Math.abs(lean) - Math.max(0, -bike.bankA * side));
+      const gy = clamp((0.14 + fx * Math.sin(rel)) / Math.cos(rel), 0.14, 0.72); // boot height that clears the ground
+      vC.set(q.sd * lerp(0.2, fx, q.out), lerp(0.5, gy, q.out), lerp(0.08, 0.86, q.out));
       vP.set(q.sd * (0.25 + q.out * 0.3), 0.7, 0.9);
-      reach(vA, vC, 0.46, 0.46, vP, vB);
+      reach(vA, vC, 0.48, 0.48, vP, vB);
       setBone(q.thigh, vA, vB); setBone(q.shin, vB, vC);
-      q.boot.position.copy(vC); q.boot.position.y -= 0.03; q.boot.position.z += 0.06; q.boot.rotation.set(-0.35 * q.out, 0, 0);
+      q.boot.position.copy(vC); q.boot.position.y -= 0.03; q.boot.position.z += 0.06; q.boot.rotation.set(-0.75 * q.out, 0, 0);
     }
     for (const q of bike.arms) {
       q.up.visible = q.fore.visible = mode === 'bike';
@@ -1047,14 +1048,19 @@
     const g = bike.g;
     bike.comp = Math.max(0, bike.comp - dt * 3);
     const leanT = bike.lean;
-    bike.rider.rotation.x = lerp(bike.rider.rotation.x, 0.15 - leanT * 0.4 + (bike.air ? 0 : 0.1), 1 - Math.exp(-10 * dt));
+    bike.rider.rotation.x = lerp(bike.rider.rotation.x, 0.15 - leanT * 0.4 + (bike.air ? 0 : 0.1) + bike.stand * 0.3, 1 - Math.exp(-10 * dt));
     // body english: in a flat corner the rider pushes the bike down and stays more upright over the tires;
     // on a berm the bank holds the bike, so the rider leans with it
-    const flatLean = bike.air || bike.crashed ? 0 : clamp(-bike.roll + bike.bankA, -0.75, 0.75);
+    const flatLean = bike.air || bike.crashed ? 0 : clamp(-bike.roll + bike.bankA, -0.9, 0.9);
     bike.hang = lerp(bike.hang, flatLean, 1 - Math.exp(-9 * dt));
     bike.rider.rotation.z = bike.hang * 0.5;
     bike.rider.position.x = -bike.hang * 0.14; // seat on the outside edge
-    bike.rider.position.z = lerp(bike.rider.position.z, -0.2 - leanT * 0.18 + Math.abs(bike.hang) * 0.22, 1 - Math.exp(-10 * dt));
+    bike.rider.position.z = lerp(bike.rider.position.z, -0.2 - leanT * 0.18 + Math.abs(bike.hang) * 0.22 - bike.stand * 0.1, 1 - Math.exp(-10 * dt));
+    // stands on the pegs on the straights and in the air, sits down as the bike drops into the corner
+    const up = !bike.crashed && (bike.air || Math.abs(bike.v) > 5) ? 1 - sstep(0.3, 0.6, Math.abs(bike.roll)) : 0;
+    bike.stand = lerp(bike.stand, up, 1 - Math.exp(-(up < bike.stand ? 9 : 5) * dt));
+    bike.rider.position.y = 0.98 + bike.stand * 0.2;
+    bike.head.rotation.set(-bike.stand * 0.3, clamp(bike.turnK, -1, 1) * 0.3 * (bike.air ? 0 : 1), (bike.crashed ? 0 : clamp(-bike.roll, -0.9, 0.9) - bike.hang * 0.5) * 0.7); // eyes level, looking through the turn
     for (const t of bike.front) t.rotation.y = mode === 'bike' ? bike.bars : 0.25;
     poseLimbs(dt);
     bike.body.position.y = -bike.comp * 0.16;
