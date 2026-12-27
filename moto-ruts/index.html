@@ -168,7 +168,7 @@
     <div class="card"><div class="card-body">
       <div class="eyebrow">National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
       <h1>Moto Track <em>Builder</em></h1>
-      <p>The dirt ruts up as you ride: every lap cuts your line deeper, and the rut walls hold you through the corner. The track is mostly built: a start gate, tabletops, a double, berms and a whoop section. The excavator is parked in the infield with a pile of fresh dirt. Hop off, reshape the jumps, then ride what you built. Land with the bike matched to the downslope and you keep your speed. <b>Whip it:</b> hold the stick over in the air and let go before you land. <b>Scrub:</b> lean forward and steer as you leave the lip to stay low. <b>Backflip:</b> on a big jump hold lean back, then let go as you come around. <b>Full gas lifts the front</b>; lean back too long and it loops out, lean forward to keep it down. Steer into a corner and watch the bars: the rider countersteers, a quick push the wrong way that drops the bike into its lean.</p>
+      <p>The dirt ruts up as you ride: every lap cuts your line deeper, and the rut walls hold you through the corner. The track is mostly built: a start gate, tabletops, a double, berms and a whoop section. The excavator is parked in the infield with a pile of fresh dirt. Hop off, reshape the jumps, then ride what you built. Land with the bike matched to the downslope and you keep your speed. <b>Whip it:</b> hold the stick over in the air and let go before you land. <b>Scrub:</b> lean forward and steer as you leave the lip to stay low. <b>Preload:</b> lean forward up the face, then snap back at the lip for more height. <b>Backflip:</b> preload, keep holding back, then let go as you come around. <b>Full gas lifts the front</b>; lean back too long and it loops out, lean forward to keep it down. Steer into a corner and watch the bars: the rider countersteers, a quick push the wrong way that drops the bike into its lean.</p>
       <div class="ctl">
         <div><b>Bike</b><span>W throttle · S brake · A/D steer · ↑/↓ lean forward and back · R back on track · X hop off</span></div>
         <div><b>Excavator</b><span>WASD tracks · Q/E swing · T/G reach · Space scoop, then dump · hold R to smooth · X hop out</span></div>
@@ -1066,7 +1066,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     for (const r of ex.rams) { vA.copy(r.a); r.A.localToWorld(vA); ex.swingG.worldToLocal(vA); vB.copy(r.b); r.B.localToWorld(vB); ex.swingG.worldToLocal(vB); vP.lerpVectors(vA, vB, 0.58); setBone(r.barrel, vA, vP); setBone(r.rod, vA, vB); }
   }
 
-  const bike = Object.assign({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, stand: 0, crashed: false, crashT: 0, spin: 0, gp: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, whipMax: 0, squat: 0, up0: 0, rough: 0, flip: 0, flipT: 0, spun: 0, spot: 0 }, makeBike());
+  const bike = Object.assign({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, stand: 0, crashed: false, crashT: 0, spin: 0, gp: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, whipMax: 0, squat: 0, up0: 0, rough: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0 }, makeBike());
   scene.add(bike.g);
   const ex = Object.assign({ x: 2.5, z: 2, yaw: Math.PI / 2, speed: 0, swing: 0, reach: 5, bucket: 0, anim: -1, pitch: 0, roll: 0, r: 2.3 }, makeExcavator());
   scene.add(ex.g);
@@ -1396,7 +1396,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   }
 
   const KEYS = {
-    bike: [['W / RT', 'Throttle'], ['S / LT', 'Brake'], ['A / D', 'Steer'], ['↑ / ↓', 'Lean forward / back'], ['A / D in air', 'Whip, let go to straighten'], ['↑ + A / D at lip', 'Scrub low'], ['Hold ↓ in air', 'Backflip, let go to land'], ['R / B', 'Back on the track'], ['X / Y', 'Hop off (when slow)']],
+    bike: [['W / RT', 'Throttle'], ['S / LT', 'Brake'], ['A / D', 'Steer'], ['↑ / ↓', 'Lean forward / back'], ['A / D in air', 'Whip, let go to straighten'], ['↑ + A / D at lip', 'Scrub low'], ['↑ then ↓ at lip', 'Preload: more pop, faster flip'], ['Hold ↓ in air', 'Backflip, let go to land'], ['R / B', 'Back on the track'], ['X / Y', 'Hop off (when slow)']],
     ex: [['WASD', 'Drive the tracks'], ['Q / E', 'Swing the cab'], ['T / G', 'Reach out / in'], ['Space', 'Scoop, then dump'], ['Hold R', 'Smooth and pack dirt'], ['X / Y', 'Hop out']],
     foot: [['WASD', 'Walk'], ['X / Y', 'Hop on the bike or excavator'], ['Z / C', 'Rotate view'], ['Wheel', 'Zoom']]
   };
@@ -1485,7 +1485,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   const race = { phase: 'gate', count: 0, lapOn: false, lapStart: 0, next: 1, lap: 0, last: null, best: null, prevS: 0 };
   function toGate() {
     const p = trackPose(GATE_S - 2.2);
-    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, crashT: 0, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0 });
+    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, crashT: 0, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0 });
     bike.y = heightAt(p.x, p.z);
     race.phase = 'gate'; race.count = 3.6; race.lapOn = false; race.next = 1; race.lap = 0;
     gate.up = true; gate.drop = 0;
@@ -1536,7 +1536,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     for (let i = 0; i < 40; i++) { const p = trackPose(ss); const i0 = cellAt(p.x, p.z); if (sand[i0] < 0.15) break; ss = (ss - 1 + TL) % TL; }
     for (const j of JUMPS) if (ss > j.s0 - 16 && ss < j.s0 + j.len) ss = j.s0 - 16; // leave a run-up
     const p = trackPose(ss);
-    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0 });
+    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0 });
     bike.y = heightAt(p.x, p.z); camYaw = bike.yaw;
     race.prevS = trackInfo(bike.x, bike.z).s;
   }
@@ -1581,7 +1581,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       const dist = Math.hypot(bike.x - bike.lx, bike.z - bike.lz);
       const kept = Math.round(100 * (1 - loss));
       lastJump = { grade, airT, dist, kept };
-      setJump(grade, cls, `${airT.toFixed(2)} s · ${Math.round(dist * 3.281)} ft · ${kept}%`);
+      setJump(grade, cls, `${airT.toFixed(2)} s · ${Math.round(dist * 3.281)} ft · ${kept}%${bike.pop > 0.15 ? ` · preload ${Math.round(bike.pop * 100)}%` : ''}`);
       if (cls !== 'ok' && airT > 0.6) toast(`${grade} · ${airT.toFixed(2)} s air`, 1.6);
     }
   }
@@ -1611,6 +1611,10 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       return;
     }
     const f = bfwd(), l = [f[1], -f[0]];
+    // Preload: push forward to squash the bike down, then snap back. The closer the snap is to the lip, the more it throws you.
+    if (inp.lean < -0.5) { bike.load = Math.min(1, bike.load + h / 0.18); bike.snapT = 9; if (!bike.air) bike.comp = Math.max(bike.comp, bike.load * 0.7); }
+    else if (inp.lean > 0.5 && bike.load > 0.05) { bike.snapK = bike.load; bike.snapT = 0; bike.load = 0; if (bike.air && bike.airT < 0.25 && bike.up0 > 2.5) { bike.pop = bike.snapK * (1 - bike.airT / 0.3); bike.vy += bike.up0 * 0.2 * bike.pop; bike.pr += 1.6 * bike.pop; } }
+    else { bike.load = Math.max(0, bike.load - h / 0.4); bike.snapT += h; }
     const slew = bike.air ? 5 : lerp(5, 11, sstep(3, 8, Math.abs(bike.v))); // the lean below adds its own smoothing
     bike.steer += clamp(inp.turn - bike.steer, -slew * h, slew * h);
     if (!bike.air) {
@@ -1666,7 +1670,8 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       if (over > 0.01) pa = Math.max(pa, -17); // the front can only fall as fast as gravity and the rider bring it down
       bike.pr += pa * h; bike.pitch += bike.pr * h;
       if (bike.pitch < gr) { const up = (gr - bike.pitch) * (1 - Math.exp(-(gr - bike.pitch > 0.3 ? 38 : 20) * h)); bike.pitch += up; bike.pr = Math.max(bike.pr, Math.min(1.6, up / h)); }
-      if (over > 1.4 || (over > 1.08 && bike.lift > 0.9)) { crash('Looped out!'); return; }
+      const tipped = bike.pitch - Math.max(gp, Math.atan2(bike.vy, Math.max(1, bike.v))); // at a lip the ground falls away in front: judge by the line of travel
+      if (tipped > 1.4 || (tipped > 1.08 && bike.lift > 0.9)) { crash('Looped out!'); return; }
       // The bike is thrown by the ground, not glued to it: it keeps the climb the face gave it, and leaves as soon as
       // the ground drops away faster than it can fall. The last few inches are suspension travel, so grip stays.
       const hO = rideH(bike.x - f[0] * bike.v * h, bike.z - f[1] * bike.v * h, f), hN = rideH(bike.x, bike.z, f);
@@ -1679,13 +1684,13 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
         if (bike.y - hN > 0.09 && bike.v > 3.5) {
           bike.air = true; bike.airT = 0; bike.pr *= 0.45; bike.whipMax = 0; bike.scrub = 0; bike.squat = 0; bike.flip = 0; bike.flipT = 0; bike.spun = 0; bike.spot = 0;
           bike.lx = bike.x; bike.lz = bike.z; bike.peak = 0; bike.up0 = bike.vy;
-          if (bike.vy > 2.5) bike.vy *= 1 + 0.1 * back; // lean back off the lip for extra pop
+          bike.pop = bike.snapT < 0.4 ? bike.snapK * (1 - bike.snapT / 0.45) : 0; if (bike.vy > 2.5) { bike.vy *= 1 + 0.05 * back + 0.2 * bike.pop; bike.pr += 1.6 * bike.pop; }
         }
       } else { bike.vy = vg; bike.y = hN; bike.squat = 0; }
     } else {
       bike.airT += h; if (bike.airT > 0.3) bike.lift = 0;
       // scrub: weight forward and the bike thrown over as it leaves the lip keeps you low and fast
-      if (bike.airT < 0.18 && bike.up0 > 2.5) { const k = Math.max(0, -bike.lean) * (0.35 + 0.65 * Math.abs(bike.steer)); bike.vy -= bike.up0 * 0.45 * k * h / 0.18; bike.scrub = Math.max(bike.scrub, k); }
+      if (bike.airT < 0.18 && bike.up0 > 2.5) { const k = (inp.lean > 0.3 ? 0 : Math.max(0, -bike.lean)) * (0.35 + 0.65 * Math.abs(bike.steer)); bike.vy -= bike.up0 * 0.45 * k * h / 0.18; bike.scrub = Math.max(bike.scrub, k); }
       bike.vy -= G * h; bike.y += bike.vy * h;
       bike.x += f[0] * bike.v * h; bike.z += f[1] * bike.v * h;
       bike.yaw += bike.steer * 0.22 * h;
@@ -1707,9 +1712,9 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       // Backflip: hold lean all the way back on a jump with enough air. Holding stays tucked and spins fast, letting go
       // opens up and slows it, and coming around to level with the stick let go is the rider spotting the landing.
       bike.flipT = inp.lean > 0.85 ? bike.flipT + h : 0;
-      if (!bike.flip && bike.flipT > 0.28 && bike.airT + left > 1.15 && left > 0.6) { bike.flip = 1; bike.spun = 0; }
+      if (!bike.flip && bike.flipT > lerp(0.28, 0.1, bike.pop) && bike.airT + left > 1.15 && left > 0.6) { bike.flip = 1; bike.spun = 0; }
       if (bike.flip) {
-        const spin = inp.lean > 0.5 ? 5.3 : inp.lean < -0.5 ? 1.2 : 2.6;
+        const spin = inp.lean > 0.5 ? lerp(4.5, 6.6, bike.pop) : inp.lean < -0.5 ? 1.2 : 2.6;
         bike.pr += (spin + inp.thr * 0.3 - inp.brk * 0.8 - bike.pr) * (1 - Math.exp(-7 * h)); bike.pitch += bike.pr * h;
         const home = Math.PI * 2 + fa * 0.55;
         if (inp.lean <= 0.5 && bike.pitch > home - 0.75) { bike.pitch -= Math.PI * 2; bike.spun++; bike.flip = 0; bike.spot = 0.6; }
