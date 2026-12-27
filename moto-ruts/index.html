@@ -1,0 +1,1664 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Moto Track Builder: Ruts</title>
+<meta name="claude:search" content="A 3D motocross game with dirt that ruts up as you ride: ride a dirt bike loop with jumps, berms and whoops, then hop in an excavator to dig, dump and reshape the track. Low-poly look with orange dirt and a chase camera. The rider countersteers into corners. Also a dirt bike sandbox and track editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600&display=swap">
+<style>
+  :root{
+    color-scheme: dark;
+    --night:#15130f;
+    --panel:rgba(21,19,15,.88);
+    --line:#3a342b;
+    --plate:#ffd21f;
+    --moto:#ff5a1f;
+    --ink:#f4efe6;
+    --muted:#aa9d8a;
+    --good:#8fd45a;
+    --bad:#ff6a55;
+    --display:"Saira Condensed","Arial Narrow",Impact,sans-serif;
+    --body:"IBM Plex Sans Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+    --checker:repeating-conic-gradient(#f4efe6 0 25%, #15130f 0 50%) 0 0/10px 10px;
+  }
+  #resetTrack,#rutBtn,#groomBtn{white-space:nowrap;padding-left:4px;padding-right:4px}
+  [hidden]{display:none!important}
+  html,body{height:100%}
+  body{margin:0;background:var(--night);color:var(--ink);font-family:var(--body);font-size:14px;overflow:hidden}
+  #app{position:relative;height:100%;width:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  #c{display:block;width:100%;height:100%;outline:none}
+  .hud{position:absolute;inset:0;pointer-events:none;padding-block:16px;padding-inline:max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));display:flex;flex-direction:column;justify-content:space-between}
+  .hud-top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start}
+  .panel{pointer-events:auto;background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden;width:min(270px,100%);backdrop-filter:blur(4px)}
+  .panel::before{content:"";display:block;height:6px;background:var(--checker)}
+  .panel-body{padding:11px 14px 13px;display:grid;gap:9px}
+  .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+  h2{margin:0;font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:.01em;text-transform:uppercase;color:var(--plate)}
+  .keys{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+  .keys li{display:flex;gap:8px;align-items:baseline;line-height:1.3}
+  .keys kbd{font-family:var(--mono);font-size:11px;min-width:58px;flex:none;color:var(--ink);background:#27231d;border:1px solid #453e34;border-bottom-width:2px;border-radius:3px;padding:1px 5px;text-align:center}
+  .keys span{color:#d9d0c2}
+  .gauge{display:grid;gap:4px}
+  .gauge-row{display:flex;justify-content:space-between;font-size:12.5px}
+  .gauge-row b{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums}
+  .bar{height:8px;background:#2b2721;border-radius:2px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--moto)}
+  .bar.sand i{background:#c9a36f}
+  .timing{width:min(250px,100%)}
+  .laptime{font-family:var(--mono);font-weight:600;font-size:34px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .laptime.idle{color:var(--muted)}
+  .splits{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px}
+  .splits span{color:var(--muted)}
+  .splits b{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+  .splits b.pb{color:var(--good)}
+  .status{margin:0;font-size:12.5px;line-height:1.4;border-left:3px solid var(--moto);padding-left:8px;color:#e4dbcd}
+  .jump{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-top:1px solid var(--line);padding-top:8px;font-size:12.5px}
+  .jump b{font-family:var(--display);font-weight:700;font-size:17px;letter-spacing:.02em;text-transform:uppercase}
+  .jump b.good{color:var(--good)} .jump b.bad{color:var(--bad)} .jump b.ok{color:var(--plate)}
+  .jump span{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+  .btns{display:flex;flex-wrap:wrap;gap:6px}
+  .btn{pointer-events:auto;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;background:transparent;color:var(--muted);border:1px solid #4d463b;border-radius:3px;padding:6px 9px;cursor:pointer}
+  .btn:hover{color:var(--ink);border-color:var(--muted)}
+  .btn.warn{color:var(--moto);border-color:var(--moto)}
+  .btn:focus-visible,.big:focus-visible,.ghost:focus-visible{outline:2px solid var(--plate);outline-offset:2px}
+  .bottom{display:grid;justify-items:center;gap:8px}
+  .prompt{font-family:var(--mono);font-size:13px;background:var(--plate);color:#15130f;padding:6px 12px;border-radius:3px;font-weight:600}
+  .toast{font-size:14px;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--moto);padding:8px 14px;border-radius:3px;max-width:min(520px,100%);text-align:center}
+  .count{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:800;font-size:clamp(70px,14vw,140px);line-height:1;color:var(--plate);text-shadow:0 4px 0 #15130f,0 0 24px rgba(0,0,0,.5);pointer-events:none}
+  .count.go{color:var(--good)}
+  .minimap{position:absolute;right:16px;bottom:16px;width:150px;height:150px;border-radius:6px;border:2px solid #15130f;box-shadow:0 0 0 1px var(--line);background:#3d5226;pointer-events:none}
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;padding-inline:16px;background:rgba(15,13,10,.5)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:4px;width:min(600px,100%);overflow:hidden;max-height:calc(100% - 32px);overflow-y:auto}
+  .card::before{content:"";display:block;height:12px;background:repeating-conic-gradient(#f4efe6 0 25%, #15130f 0 50%) 0 0/12px 12px}
+  .card-body{padding:20px 24px 24px;display:grid;gap:14px}
+  .card h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(44px,9vw,74px);line-height:.88;text-transform:uppercase;color:var(--plate);text-wrap:balance;letter-spacing:-.005em}
+  .card h1 em{font-style:normal;color:var(--moto)}
+  .card p{margin:0;line-height:1.5;color:#dcd3c5;max-width:62ch}
+  .ctl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .ctl div{border:1px solid var(--line);border-radius:3px;padding:8px 10px;display:grid;gap:3px;align-content:start}
+  .ctl b{font-family:var(--display);font-weight:700;font-size:18px;text-transform:uppercase;letter-spacing:.03em}
+  .ctl span{font-size:12px;color:var(--muted);line-height:1.35}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .big{font-family:var(--display);font-weight:800;font-size:23px;letter-spacing:.05em;text-transform:uppercase;background:var(--plate);color:#15130f;border:0;border-radius:3px;padding:9px 24px;cursor:pointer}
+  .ghost{font-family:var(--display);font-weight:700;font-size:18px;letter-spacing:.04em;text-transform:uppercase;background:transparent;color:var(--ink);border:1px solid #5a5246;border-radius:3px;padding:8px 18px;cursor:pointer}
+  .small{font-size:12px;color:var(--muted)}
+  @media (max-width:560px){ .ctl{grid-template-columns:1fr} .panel{width:100%} h2{font-size:24px} .minimap{display:none} }
+  /* touch */
+  #touch{position:absolute;inset:0;display:none}
+  .touch #touch{display:block}
+  .stick{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(244,239,230,.5);background:rgba(20,18,14,.28);pointer-events:none}
+  .stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,210,31,.9);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .stick.cam i{background:rgba(244,239,230,.85)}
+  .stick.idle{opacity:.45}
+  .stick.idle i{transform:none!important}
+  .tbtns{position:absolute;right:calc(max(16px, env(safe-area-inset-right, 0px)) + 170px);bottom:18px;display:none;grid-auto-flow:column;gap:12px;align-items:end}
+  .touch .tbtns{display:grid}
+  .tb{pointer-events:auto;width:62px;height:62px;border-radius:50%;border:2px solid #15130f;font-family:var(--display);font-weight:800;font-size:14px;line-height:1;text-transform:uppercase;letter-spacing:.03em;color:#15130f;background:var(--plate);box-shadow:0 4px 0 #8f7400;touch-action:none;-webkit-tap-highlight-color:transparent;padding:0}
+  .tb.alt{background:#f4efe6;box-shadow:0 4px 0 #8d867b}
+  .tb.down{transform:translateY(3px);box-shadow:0 1px 0 #555}
+  .touch .rig .keys,.touch .prompt{display:none}
+  .touch .panel-body{padding:7px 10px 9px;gap:5px}
+  .touch .panel::before{height:4px}
+  .touch .rig{width:auto;min-width:140px;max-width:26vw}
+  .touch .rig .eyebrow{display:none}
+  .touch h2{font-size:18px}
+  .touch .timing{width:min(210px,30vw)}
+  .touch .laptime{font-size:24px}
+  .touch .splits,.touch .status{font-size:11px}
+  .touch .jump b{font-size:14px}
+  .touch .minimap{display:block;top:16px;bottom:auto;right:auto;left:50%;transform:translateX(-50%);width:96px;height:96px}
+  .touch .bottom{padding-left:180px;padding-right:330px}
+  .rotate{z-index:5;background:rgba(15,13,10,.94)}
+  .rotate .card-body{justify-items:center;text-align:center}
+  .rotate .phone{width:46px;height:78px;border:4px solid var(--plate);border-radius:9px;animation:tilt 2.4s ease-in-out infinite}
+  @keyframes tilt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+  @media (prefers-reduced-motion:reduce){.rotate .phone{animation:none;transform:rotate(-90deg)}}
+</style>
+
+<div id="app">
+  <canvas id="c" tabindex="0"></canvas>
+  <div id="touch"><div class="stick" id="stickL" hidden><i></i></div><div class="stick cam" id="stickR" hidden><i></i></div></div>
+  <div class="hud">
+    <div class="hud-top">
+      <section class="panel rig">
+        <div class="panel-body">
+          <div class="eyebrow" id="rigEyebrow">#27 · Rider</div>
+          <h2 id="rigName">On the bike</h2>
+          <ul class="keys" id="rigKeys"></ul>
+          <div class="gauge" id="rigGauge">
+            <div class="gauge-row"><span id="gLabel">Speed</span><b id="gVal">0 mph</b></div>
+            <div class="bar" id="gBar"><i></i></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel timing">
+        <div class="panel-body">
+          <div class="eyebrow" id="lapNo">Practice · gate start</div>
+          <div class="laptime idle" id="lapTime">0:00.00</div>
+          <div class="splits">
+            <span>Last lap</span><b id="lastLap">–</b>
+            <span>Best lap</span><b id="bestLap">–</b>
+          </div>
+          <p class="status" id="status">Hold the throttle. Go when the gate drops.</p>
+          <div class="jump"><b id="jGrade" class="ok">No jumps yet</b><span id="jStat"></span></div>
+          <div class="btns" style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+            <button class="btn" id="gateBtn" type="button">Restart</button>
+            <button class="btn" id="resetTrack" type="button">Reset track</button>
+            <button class="btn" id="rutBtn" type="button">Ruts: on</button>
+            <button class="btn" id="groomBtn" type="button">Groom</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="bottom">
+      <div class="prompt" id="prompt" hidden></div>
+      <div class="toast" id="toast" hidden></div>
+    </div>
+  </div>
+  <div class="count" id="count" hidden></div>
+  <canvas class="minimap" id="mini" width="150" height="150"></canvas>
+  <div class="tbtns">
+    <button class="tb alt" id="tbSmooth" type="button" hidden>Smooth</button>
+    <button class="tb alt" id="tbHop" type="button" hidden>Hop off</button>
+    <button class="tb" id="tbAct" type="button" hidden>Reset</button>
+  </div>
+
+  <div class="overlay" id="intro">
+    <div class="card"><div class="card-body">
+      <div class="eyebrow">Practice day · 1,355 ft loop · 5 jumps, 5 berms, 9 whoops</div>
+      <h1>Moto Track <em>Builder</em></h1>
+      <p>The dirt ruts up as you ride: every lap cuts your line deeper, and the rut walls hold you through the corner. The track is mostly built: a start gate, tabletops, a double, berms and a whoop section. The excavator is parked in the infield with a pile of fresh dirt. Hop off, reshape the jumps, then ride what you built. Land with the bike matched to the downslope and you keep your speed. Steer into a corner and watch the bars: the rider countersteers, a quick push the wrong way that drops the bike into its lean.</p>
+      <div class="ctl">
+        <div><b>Bike</b><span>W throttle · S brake · A/D steer · ↑/↓ lean forward and back · R back on track · X hop off</span></div>
+        <div><b>Excavator</b><span>WASD tracks · Q/E swing · T/G reach · Space scoop, then dump · hold R to smooth · X hop out</span></div>
+        <div><b>Controller</b><span>RT/LT throttle and brake · left stick steer and lean · A scoop · X smooth · Y hop · B reset</span></div>
+      </div>
+      <p class="small">On a phone: left thumb steers (push up for gas, down to brake), right thumb leans the rider. In the excavator the right thumb swings and reaches. Your track edits and best lap save in this browser; ruts start fresh each visit.</p>
+      <div class="row">
+        <button class="big" id="start" type="button">Ride</button>
+      </div>
+    </div></div>
+  </div>
+
+  <div class="overlay rotate" id="rotate" hidden>
+    <div class="card"><div class="card-body">
+      <div class="phone" aria-hidden="true"></div>
+      <h1>Turn it sideways</h1>
+      <p>Moto Track Builder plays in landscape. Rotate your phone to keep riding.</p>
+    </div></div>
+  </div>
+</div>
+<script type="importmap">{"imports":{"three":"../bedrock-claim/vendor/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+(() => {
+  // lighter settings for phones: ?gfx=low or ?gfx=high overrides
+  const LOW = /gfx=low/.test(location.search) || (!/gfx=high/.test(location.search) && window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  // ================= Grid =================
+  const CS = 0.5, N = 220, V = N + 1, HW = N * CS / 2, CH = 22, NC = N / CH, CA = CS * CS;
+  const G = 16; // arcade gravity: snappier jumps
+  const idx = (ix, iz) => iz * V + ix;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const sstep = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  // ================= Track centerline =================
+  // turtle pieces: [length] straight, or [radius, dh] arc. Heading h: dir = (cos h, sin h) in (x, z)
+  const DS = 0.5;
+  const PIECES = [['S', 62], ['A', 12, Math.PI], ['S', 36], ['A', 12, -Math.PI], ['S', 40], ['A', 14, Math.PI], ['S', 66], ['A', 12, Math.PI / 2], ['S', 52], ['A', 12, Math.PI / 2]];
+  const TX = [], TZ = [], TTX = [], TTZ = [], TK = [], PIECE_S = [];
+  (() => {
+    let x = -36, z = -42, h = 0, s = 0;
+    for (const p of PIECES) {
+      const len = p[0] === 'S' ? p[1] : p[1] * Math.abs(p[2]), k = p[0] === 'S' ? 0 : Math.sign(p[2]) / p[1];
+      PIECE_S.push({ type: p[0], s0: s, s1: s + len, k });
+      const n = Math.round(len / DS), ds = len / n;
+      for (let i = 0; i < n; i++) {
+        TX.push(x); TZ.push(z); TTX.push(Math.cos(h)); TTZ.push(Math.sin(h)); TK.push(k);
+        const hm = h + k * ds / 2; x += Math.cos(hm) * ds; z += Math.sin(hm) * ds; h += k * ds; s += ds;
+      }
+    }
+  })();
+  const M = TX.length, TL = M * DS;
+  const BIN = 8, NB = Math.ceil(N * CS / BIN) + 1, bins = Array.from({ length: NB * NB }, () => []);
+  for (let k = 0; k < M; k++) { const bx = Math.floor((TX[k] + HW) / BIN), bz = Math.floor((TZ[k] + HW) / BIN); bins[bz * NB + bx].push(k); }
+  function nearestK(x, z) {
+    const bx = Math.floor((x + HW) / BIN), bz = Math.floor((z + HW) / BIN);
+    let best = -1, bd = 1e9;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+      const cx = bx + i, cz = bz + j; if (cx < 0 || cz < 0 || cx >= NB || cz >= NB) continue;
+      for (const k of bins[cz * NB + cx]) { const d = (TX[k] - x) ** 2 + (TZ[k] - z) ** 2; if (d < bd) { bd = d; best = k; } }
+    }
+    return best;
+  }
+  function trackInfo(x, z) {
+    const k = nearestK(x, z);
+    if (k < 0) return { k: -1, s: 0, lat: 99 };
+    const dx = x - TX[k], dz = z - TZ[k];
+    return { k, s: (k * DS + dx * TTX[k] + dz * TTZ[k] + TL) % TL, lat: dx * TTZ[k] - dz * TTX[k] };
+  }
+  function trackPose(s) {
+    const k = ((Math.round(s / DS) % M) + M) % M;
+    return { x: TX[k], z: TZ[k], yaw: Math.atan2(TTX[k], TTZ[k]) };
+  }
+
+  // ================= Features (all built from dirt, so the excavator can reshape them) =================
+  function table(face, H, top, land) {
+    return { len: face + top + land, f: u => u < face ? H * Math.pow(u / face, 1.25) : u < face + top ? H : H * (1 - (u - face - top) / land) };
+  }
+  function dbl(face, H, gap, back, land) {
+    const a = face + 1.4, b = a + gap, c = b + back;
+    return { len: c + land, f: u => u < face ? H * Math.pow(u / face, 1.25) : u < a ? H * (1 - (u - face) / 1.4) : u < b ? 0 : u < c ? H * (u - b) / back : H * (1 - (u - c) / land) };
+  }
+  function whoops(n, per, H) { return { len: n * per, f: u => H * Math.sin(Math.PI * u / per) ** 2 }; }
+  const JUMPS = [
+    { s0: 24, name: 'Starter table', ...table(3.4, 1.5, 8, 7) },
+    { s0: 104, name: 'Whoops', ...whoops(9, 2.8, 0.45) },
+    { s0: 176, name: 'The double', ...dbl(4.5, 2.2, 11, 2.2, 8) },
+    { s0: 261, name: 'Big table', ...table(4.4, 2.5, 11, 10) },
+    { s0: 300, name: 'Step table', ...table(3.2, 1.5, 9, 7) },
+    { s0: 347, name: 'Finish table', ...table(5, 2.8, 13, 9) }
+  ];
+  const BERMS = PIECE_S.filter(p => p.type === 'A').map(p => ({ s0: p.s0, s1: p.s1, sign: Math.sign(p.k), H: (p.s1 - p.s0) > 30 ? 1.8 : 1.3 }));
+  const GATE_S = 5, FINISH_S = 6.5;
+  const CPS = [FINISH_S, TL * 0.3, TL * 0.55, TL * 0.8];
+  const PILE = { x: 6, z: 20, r: 5.5, h: 3.2 };
+
+  // ================= Terrain =================
+  let ground, sand, packed, trk, rnd, cellS, cellLat;
+  function featureH(s, lat) {
+    let h = 0;
+    const al = Math.abs(lat);
+    if (al < 5.4) {
+      const fall = 1 - sstep(3.3, 5.3, al);
+      for (const j of JUMPS) { const u = s - j.s0; if (u > 0 && u < j.len) h = Math.max(h, j.f(u) * fall); }
+    }
+    for (const b of BERMS) {
+      if (s < b.s0 - 5 || s > b.s1 + 5) continue;
+      const w = sstep(b.s0 - 5, b.s0 + 3, s) * (1 - sstep(b.s1 - 3, b.s1 + 5, s)), lo = lat * b.sign;
+      h = Math.max(h, b.H * w * sstep(0.6, 4.6, lo) * (1 - sstep(5.8, 8.2, lo)));
+    }
+    return h;
+  }
+  function initTerrain() {
+    ground = new Float32Array(V * V); sand = new Float32Array(V * V); packed = new Uint8Array(V * V);
+    trk = new Uint8Array(V * V); rnd = new Float32Array(V * V); cellS = new Float32Array(V * V); cellLat = new Float32Array(V * V);
+    const R = mulberry32(27);
+    for (let iz = 0; iz < V; iz++) for (let ix = 0; ix < V; ix++) {
+      const x = ix * CS - HW, z = iz * CS - HW, i = idx(ix, iz);
+      rnd[i] = R();
+      const ti = trackInfo(x, z), al = Math.abs(ti.lat);
+      cellS[i] = ti.s; cellLat[i] = ti.lat;
+      const base = 0.45 * Math.sin(x * 0.07 + 1) + 0.35 * Math.cos(z * 0.06 + 0.5) + 0.2 * Math.sin((x - z) * 0.11) + 0.25;
+      const rim = 2.6 * sstep(43, 55, Math.max(Math.abs(x), Math.abs(z)));
+      ground[i] = base * sstep(5.5, 13, al) + rim;
+      if (al < 4.4) trk[i] = 1;
+      const fh = ti.k >= 0 ? featureH(ti.s, ti.lat) : 0;
+      if (fh > 0.01) { sand[i] = fh; packed[i] = 1; }
+      const dp = Math.hypot(x - PILE.x, z - PILE.z);
+      if (dp < PILE.r) { sand[i] += PILE.h * (1 - Math.pow(dp / PILE.r, 1.6)) * (0.94 + 0.12 * rnd[i]); packed[i] = 0; }
+    }
+  }
+  const hAt = i => ground[i] + sand[i];
+  function heightAt(x, z) {
+    const fx = clamp((x + HW) / CS, 0, N - 0.001), fz = clamp((z + HW) / CS, 0, N - 0.001);
+    const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
+    const a = hAt(idx(ix, iz)), b = hAt(idx(ix + 1, iz)), c = hAt(idx(ix, iz + 1)), d = hAt(idx(ix + 1, iz + 1));
+    return lerp(lerp(a, b, tx), lerp(c, d, tx), tz);
+  }
+  const cellAt = (x, z) => idx(clamp(Math.round((x + HW) / CS), 0, N), clamp(Math.round((z + HW) / CS), 0, N));
+  function eachIn(cx, cz, r, fn) {
+    const x0 = Math.max(0, Math.ceil((cx + HW - r) / CS)), x1 = Math.min(N, Math.floor((cx + HW + r) / CS));
+    const z0 = Math.max(0, Math.ceil((cz + HW - r) / CS)), z1 = Math.min(N, Math.floor((cz + HW + r) / CS));
+    for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
+      const dx = ix * CS - HW - cx, dz = iz * CS - HW - cz, d = Math.hypot(dx, dz);
+      if (d <= r) fn(idx(ix, iz), d, dx, dz);
+    }
+  }
+
+  // ================= Ruts =================
+  // A fine layer on top of the terrain: rutH is metres below (-) or above (+) the graded surface, churn is how
+  // freshly torn up the dirt is (0..1). Jumps and landings still use the smooth terrain, so ruts never launch the bike.
+  const RS = 0.125, RN = Math.round(N * CS / RS), rutH = new Float32Array(RN * RN), churn = new Float32Array(RN * RN);
+  const ruts = { on: true, x0: 1e9, x1: -1, z0: 1e9, z1: -1, depth: 0, off: 0, sink: 0 };
+  function rutTouch(ax, bx, az, bz) { ruts.x0 = Math.min(ruts.x0, ax); ruts.x1 = Math.max(ruts.x1, bx); ruts.z0 = Math.min(ruts.z0, az); ruts.z1 = Math.max(ruts.z1, bz); }
+  function rutAt(x, z) {
+    const fx = clamp((x + HW) / RS - 0.5, 0, RN - 1.001), fz = clamp((z + HW) / RS - 0.5, 0, RN - 1.001), ix = fx | 0, iz = fz | 0, i = iz * RN + ix;
+    return lerp(lerp(rutH[i], rutH[i + 1], fx - ix), lerp(rutH[i + RN], rutH[i + RN + 1], fx - ix), fz - iz);
+  }
+  // one tire press: cut a groove along (dx, dz), shove the dirt into a ridge on each side.
+  // dig = metres per full pass, lim = depth where the ground stops giving, out = +-1 throws more dirt to that side
+  function press(x, z, dx, dz, dig, lim, out, mess) {
+    const r = 0.52, ax = Math.max(1, Math.ceil((x + HW - r) / RS - 0.5)), bx = Math.min(RN - 2, Math.floor((x + HW + r) / RS - 0.5));
+    const az = Math.max(1, Math.ceil((z + HW - r) / RS - 0.5)), bz = Math.min(RN - 2, Math.floor((z + HW + r) / RS - 0.5));
+    for (let iz = az; iz <= bz; iz++) for (let ix = ax; ix <= bx; ix++) {
+      const px = (ix + 0.5) * RS - HW - x, pz = (iz + 0.5) * RS - HW - z, a = px * dx + pz * dz;
+      if (a > 0.24 || a < -0.24) continue;
+      const u = px * dz - pz * dx, w = Math.exp(-a * a * 100) * 0.564, i = iz * RN + ix, h = rutH[i]; // +u is the left side
+      const cut = Math.exp(-u * u * 62), e = (Math.abs(u) - 0.27) / 0.1, lip = Math.exp(-e * e) * (1 + 0.6 * out * Math.sign(u));
+      const n = 0.7 + 0.6 * ((ix * 73856093 ^ iz * 19349663) >>> 0) % 97 / 97; // crumbly, not a clean pipe
+      rutH[i] = h - dig * w * cut * Math.max(0, 1 + h / lim) + dig * 0.62 * w * lip * n * Math.max(0, 1 - Math.max(0, h) / 0.1);
+      churn[i] = Math.min(1, churn[i] + mess * w * (cut + lip * 0.7));
+    }
+    rutTouch(ax, bx, az, bz);
+  }
+  function rutArea(x, z, r, keep) { // earthwork wipes or irons out the ruts
+    const ax = Math.max(0, Math.floor((x + HW - r) / RS)), bx = Math.min(RN - 1, Math.ceil((x + HW + r) / RS)), az = Math.max(0, Math.floor((z + HW - r) / RS)), bz = Math.min(RN - 1, Math.ceil((z + HW + r) / RS));
+    for (let iz = az; iz <= bz; iz++) for (let ix = ax; ix <= bx; ix++) {
+      const d = Math.hypot((ix + 0.5) * RS - HW - x, (iz + 0.5) * RS - HW - z); if (d > r) continue;
+      const k = lerp(keep, 1, sstep(r * 0.7, r, d)); rutH[iz * RN + ix] *= k; churn[iz * RN + ix] *= k;
+    }
+    rutTouch(ax, bx, az, bz);
+  }
+  // the morning's practice has already been through: braided lines that bunch up in the corners
+  function wearTrack(passes) {
+    rutH.fill(0); churn.fill(0);
+    const R = mulberry32(91);
+    for (let p = 0; p < passes; p++) {
+      const home = (R() - 0.5) * 4.6, ph = R() * 6.28, line = p % 3;
+      let lat = home;
+      for (let s = 0; s < TL; s += 0.12) {
+        const k = Math.floor(s / DS) % M, look = TK[(k + 14) % M], c = TK[k] || look;
+        const want = c ? Math.sign(c) * [2.0, 2.5, -1.2][line] + Math.sin(s * 0.11 + ph) * 0.16 : home + Math.sin(s * 0.05 + ph) * 0.8;
+        lat += (want - lat) * 0.018;
+        const f = s / DS - Math.floor(s / DS), x = TX[k] + TTX[k] * f * DS + TTZ[k] * lat, z = TZ[k] + TTZ[k] * f * DS - TTX[k] * lat;
+        press(x, z, TTX[k], TTZ[k], TK[k] ? 0.045 : 0.02, TK[k] ? 0.17 : 0.06, TK[k] ? Math.sign(c) : 0, 0.3);
+      }
+    }
+    rutTouch(0, RN - 1, 0, RN - 1);
+  }
+  const trail = { x: 0, z: 0, on: false };
+  function rideRuts(inp) { // both wheels work the ground wherever the bike really rolled
+    const x = bike.x, z = bike.z;
+    if (bike.air || bike.crashed || !ruts.on || Math.abs(bike.v) < 0.6) { trail.on = false; return; }
+    if (!trail.on || Math.hypot(x - trail.x, z - trail.z) > 3) { trail.x = x; trail.z = z; trail.on = true; return; }
+    const d = Math.hypot(x - trail.x, z - trail.z), n = Math.floor(d / 0.11); if (!n) return;
+    const f = bfwd(), l = [f[1], -f[0]], hard = Math.min(1, Math.abs(bike.roll) / 0.7), grass = !trk[cellAt(x, z)] && sand[cellAt(x, z)] < 0.05;
+    const spin = inp.thr * (1 - bike.v / VMAX), k = grass ? 0.35 : 1, lim = (0.07 + 0.15 * hard + 0.04 * Math.max(spin, inp.brk)) * k;
+    const dig = (0.012 + 0.03 * hard + 0.016 * spin + 0.012 * inp.brk + bike.comp * 0.03) * k, out = -Math.sign(bike.turnK) * hard;
+    const ux = (x - trail.x) / d, uz = (z - trail.z) / d;
+    for (let i = 1; i <= n; i++) {
+      const px = trail.x + ux * i * 0.11, pz = trail.z + uz * i * 0.11, slide = hard * 0.05 * Math.sign(bike.turnK);
+      press(px + f[0] * WB, pz + f[1] * WB, ux, uz, dig * 0.6, lim, out, 0.3);
+      press(px - f[0] * WB - l[0] * slide, pz - f[1] * WB - l[1] * slide, ux, uz, dig, lim, out, 0.35 + spin * 0.4); // the back steps out a touch
+    }
+    trail.x += ux * n * 0.11; trail.z += uz * n * 0.11;
+  }
+  // where is the deepest line within reach of the wheels? (+off is to the left)
+  function feelRut() {
+    const f = bfwd(), l = [f[1], -f[0]]; let best = 0, at = 0;
+    for (let q = -3; q <= 3; q++) {
+      const o = q * 0.125; let h = 0;
+      for (const a of [-0.7, 0, 0.7]) h += rutAt(bike.x + f[0] * a + l[0] * o, bike.z + f[1] * a + l[1] * o) / 3;
+      h += Math.abs(o) * 0.04; if (h < best) { best = h; at = o; }
+    }
+    ruts.depth = -best; ruts.off = at;
+  }
+
+  // ================= Terrain chunks =================
+  const chunks = [];
+  let edited = false;
+  function markRegion(x, z, r) {
+    const a = clamp(Math.floor((x + HW - r - 1) / CS / CH), 0, NC - 1), b = clamp(Math.floor((x + HW + r + 1) / CS / CH), 0, NC - 1);
+    const c = clamp(Math.floor((z + HW - r - 1) / CS / CH), 0, NC - 1), d = clamp(Math.floor((z + HW + r + 1) / CS / CH), 0, NC - 1);
+    for (let cz = c; cz <= d; cz++) for (let cx = a; cx <= b; cx++) chunks[cz * NC + cx].dirty = true;
+  }
+  const markAll = () => { for (const c of chunks) c.dirty = true; };
+  function relax(cx, cz, r, iters = 3) {
+    const x0 = Math.max(1, Math.floor((cx + HW - r) / CS)), x1 = Math.min(N - 1, Math.ceil((cx + HW + r) / CS));
+    const z0 = Math.max(1, Math.floor((cz + HW - r) / CS)), z1 = Math.min(N - 1, Math.ceil((cz + HW + r) / CS));
+    const REPOSE = 0.55; // per 0.5 m cell: dirt stands up to about 48 degrees
+    for (let it = 0; it < iters; it++) for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
+      const i = idx(ix, iz);
+      if (sand[i] <= 0.001) continue;
+      let hi = hAt(i);
+      for (const j of [i - 1, i + 1, i - V, i + V]) {
+        const diff = hi - hAt(j);
+        if (diff > REPOSE) { const m = Math.min(sand[i], (diff - REPOSE) * 0.25); sand[i] -= m; sand[j] += m; packed[j] = 0; hi -= m; }
+      }
+    }
+  }
+  function deposit(cx, cz, vol, r) {
+    const cells = []; let sum = 0;
+    eachIn(cx, cz, r, (i, d) => { const w = Math.exp(-(d * d) / (0.45 * r * r)); cells.push([i, w]); sum += w; });
+    if (!sum) return;
+    for (const [i, w] of cells) { const a = vol * w / sum / CA; sand[i] += a; if (a > 0.01) packed[i] = 0; }
+    relax(cx, cz, r + 2, 3); markRegion(cx, cz, r + 3); rutArea(cx, cz, r + 0.8, 0.1); edited = true;
+  }
+  function scoop(cx, cz, r, maxVol) {
+    const takes = []; let sum = 0;
+    eachIn(cx, cz, r, (i, d) => { if (sand[i] <= 0) return; const t = Math.min(sand[i], 0.75 * (1 - d / r)); if (t > 0) { takes.push([i, t]); sum += t * CA; } });
+    if (sum < 0.08) return 0;
+    const k = Math.min(1, maxVol / sum);
+    for (const [i, t] of takes) { sand[i] = Math.max(0, sand[i] - t * k); packed[i] = 0; }
+    relax(cx, cz, r + 2.5, 4); markRegion(cx, cz, r + 3.5); rutArea(cx, cz, r + 0.8, 0.1); edited = true;
+    return sum * k;
+  }
+  // back-blade: drag the bucket to even out lumps and pack the dirt
+  function smooth(cx, cz, r) {
+    const cells = [];
+    eachIn(cx, cz, r, i => cells.push(i));
+    for (let it = 0; it < 2; it++) for (const i of cells) {
+      for (const j of [i - 1, i + 1, i - V, i + V]) {
+        const diff = hAt(i) - hAt(j);
+        if (diff > 0.02 && sand[i] > 0) { const m = Math.min(sand[i], diff * 0.14); sand[i] -= m; sand[j] += m; }
+      }
+    }
+    for (const i of cells) if (sand[i] > 0.02) packed[i] = 1;
+    markRegion(cx, cz, r + 1); rutArea(cx, cz, r, 0.86); edited = true;
+  }
+
+  // ================= Three setup =================
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, LOW ? 1.5 : 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  const scene = new THREE.Scene();
+  const SKY = new THREE.Color(0xb9cbd6), FIELD = new THREE.Color(0x3b4a22);
+  scene.background = SKY;
+  const fog = new THREE.Fog(0xb9cbd6, 70, 330);
+
+  const chase = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
+  const iso = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
+  let viewH = 26, az = Math.PI / 4, camYaw = 0, camY = 0;
+  const camT = new THREE.Vector3();
+
+  const SUN = new THREE.Vector3(0.62, 0.52, 0.36).normalize(); // late afternoon, low enough to rake across the ruts
+  scene.add(new THREE.HemisphereLight(0xc9dcf2, 0x4a3524, 1.15));
+  const sun = new THREE.DirectionalLight(0xffe2b8, 4.2);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(LOW ? 1024 : 2048, LOW ? 1024 : 2048); sun.shadow.normalBias = 0.03;
+  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 160 });
+  sun.shadow.bias = -0.0008;
+  scene.add(sun, sun.target);
+
+  // ---- textures the dirt shader reads
+  function dataTex(data, w, h, format, type, filter, repeat) {
+    const t = new THREE.DataTexture(data, w, h, format, type);
+    t.magFilter = filter; t.minFilter = filter; t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t;
+  }
+  const half = THREE.DataUtils.toHalfFloat;
+  // tiling dirt detail: R clods, G fine grit, B broad patches
+  const noiseTex = (() => {
+    const S = 512, d = new Uint8Array(S * S * 4), R = mulberry32(404);
+    const layer = p => { const g = new Float32Array(p * p); for (let i = 0; i < g.length; i++) g[i] = R(); return (x, y) => { x = x / S * p; y = y / S * p; const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), q = (a, b) => g[(b % p) * p + a % p]; return lerp(lerp(q(ix, iy), q(ix + 1, iy), u), lerp(q(ix, iy + 1), q(ix + 1, iy + 1), u), v); }; };
+    const L = [4, 8, 16, 32, 64, 128, 256].map(layer);
+    const lumps = p => { const c = new Float32Array(p * p * 3); for (let i = 0; i < c.length; i++) c[i] = R(); return (x, y) => { x = x / S * p; y = y / S * p; const ix = Math.floor(x), iy = Math.floor(y); let b = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = (((iy + j + p) % p) * p + (ix + i + p) % p) * 3, dx = ix + i + c[k] - x, dy = iy + j + c[k + 1] - y, r = 0.25 + 0.5 * c[k + 2]; b = Math.max(b, r * (1 - (dx * dx + dy * dy) / (r * r))); } return b; }; };
+    const A = lumps(22), B = lumps(60);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const i = (y * S + x) * 4;
+      d[i] = 255 * clamp(A(x, y) * 0.75 + B(x, y) * 0.45 + L[4](x, y) * 0.12, 0, 1);
+      d[i + 1] = 255 * (L[4](x, y) * 0.4 + L[5](x, y) * 0.35 + L[6](x, y) * 0.25);
+      d[i + 2] = 255 * (L[0](x, y) * 0.45 + L[1](x, y) * 0.28 + L[2](x, y) * 0.17 + L[3](x, y) * 0.1);
+      d[i + 3] = 255;
+    }
+    const t = dataTex(d, S, S, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.LinearFilter, true);
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = LOW ? 4 : 8; return t;
+  })();
+  const hRaw = new Float32Array(V * V), hTex = dataTex(hRaw, V, V, THREE.RedFormat, THREE.FloatType, THREE.NearestFilter);
+  const gRaw = new Uint16Array(V * V * 4), gTex = dataTex(gRaw, V, V, THREE.RGBAFormat, THREE.HalfFloatType, THREE.LinearFilter);
+  const mRaw = new Uint8Array(V * V * 4), mTex = dataTex(mRaw, V, V, THREE.RGBAFormat, THREE.UnsignedByteType, THREE.LinearFilter);
+  const rRaw = new Uint16Array(RN * RN * 2), rTex = dataTex(rRaw, RN, RN, THREE.RGFormat, THREE.HalfFloatType, THREE.LinearFilter);
+  function syncGround() { // terrain heights, slopes and dirt type after any earthwork
+    for (let i = 0; i < V * V; i++) hRaw[i] = hAt(i);
+    for (let iz = 0; iz < V; iz++) for (let ix = 0; ix < V; ix++) {
+      const i = idx(ix, iz), k = i * 4, xa = Math.max(0, ix - 1), xb = Math.min(N, ix + 1), za = Math.max(0, iz - 1), zb = Math.min(N, iz + 1);
+      gRaw[k] = half(hRaw[i]); gRaw[k + 1] = half((hRaw[idx(xb, iz)] - hRaw[idx(xa, iz)]) / ((xb - xa) * CS)); gRaw[k + 2] = half((hRaw[idx(ix, zb)] - hRaw[idx(ix, za)]) / ((zb - za) * CS));
+      mRaw[k] = trk[i] || sand[i] > 0.04 ? 255 : 0; mRaw[k + 1] = sand[i] > 0.05 && !packed[i] ? 255 : 0;
+      mRaw[k + 2] = trk[i] && Math.abs(cellS[i] - FINISH_S) < 0.45 ? 255 : 0; mRaw[k + 3] = 255;
+    }
+    hTex.needsUpdate = gTex.needsUpdate = mTex.needsUpdate = true;
+  }
+  const PB = 48, pRaw = new Uint16Array(PB * PB * 2), pTex = dataTex(pRaw, PB, PB, THREE.RGFormat, THREE.HalfFloatType, THREE.LinearFilter), pPos = new THREE.Vector2();
+  function syncRuts() { // send only the bit of ground that changed
+    if (ruts.x1 < ruts.x0) return;
+    const w = ruts.x1 - ruts.x0 + 1, h = ruts.z1 - ruts.z0 + 1, small = rTex.sent && w <= PB && h <= PB;
+    const x0 = small ? clamp(ruts.x0, 0, RN - PB) : 0, z0 = small ? clamp(ruts.z0, 0, RN - PB) : 0, x1 = small ? x0 + PB : RN, z1 = small ? z0 + PB : RN;
+    for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
+      const i = z * RN + x, a = half(rutH[i]), b = half(churn[i]); rRaw[i * 2] = a; rRaw[i * 2 + 1] = b;
+      if (small) { const j = ((z - z0) * PB + x - x0) * 2; pRaw[j] = a; pRaw[j + 1] = b; }
+    }
+    if (small) { pTex.needsUpdate = true; renderer.copyTextureToTexture(pTex, rTex, null, pPos.set(x0, z0)); }
+    else { rTex.needsUpdate = true; rTex.sent = true; }
+    ruts.x0 = ruts.z0 = 1e9; ruts.x1 = ruts.z1 = -1;
+  }
+
+  // ---- the dirt itself
+  const U = { hT: { value: hTex }, gT: { value: gTex }, mT: { value: mTex }, rT: { value: rTex }, nT: { value: noiseTex }, sunW: { value: SUN }, rutOn: { value: 1 }, patchAt: { value: new THREE.Vector3(0, 0, 1) } };
+  const PATCH = LOW ? 26 : 40; // metres of finely detailed ground around the rider
+  function dirtMaterial(fine) {
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 });
+    m.customProgramCacheKey = () => 'dirt' + fine + LOW;
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U);
+      const head = `uniform highp sampler2D hT; uniform highp sampler2D rT; uniform vec3 patchAt; uniform float rutOn; varying vec3 vW;
+        const float HW = ${HW.toFixed(1)}; const float NV = ${V.toFixed(1)};\n`;
+      sh.vertexShader = head + `float hN(ivec2 p){ return texelFetch(hT, clamp(p, ivec2(0), ivec2(${N})), 0).r; }
+        float hB(vec2 w){ vec2 f = (w + HW) / ${CS.toFixed(2)}; ivec2 i = ivec2(floor(f)); f -= vec2(i); return mix(mix(hN(i), hN(i + ivec2(1,0)), f.x), mix(hN(i + ivec2(0,1)), hN(i + ivec2(1,1)), f.x), f.y); }\n` +
+        sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          ${fine ? `vec2 wp = clamp(transformed.xz + patchAt.xy, vec2(-HW), vec2(HW)); vec2 e = abs(transformed.xz) / ${(PATCH / 2).toFixed(2)};
+          float edge = 1.0 - smoothstep(0.82, 0.97, max(e.x, e.y));
+          transformed = vec3(wp.x, hB(wp) + texture2D(rT, (wp + HW) / (2.0 * HW)).r * rutOn * edge, wp.y);` : ''}
+          vW = transformed;`);
+      sh.fragmentShader = head + `uniform sampler2D gT; uniform sampler2D mT; uniform sampler2D nT; uniform vec3 sunW;
+        float gDirt, gAO, gRough, gSun; vec3 gN;
+        float rutS(vec2 w){ return texture2D(rT, (w + HW) / (2.0 * HW)).r * rutOn; }
+        vec4 gS(vec2 w){ return texture2D(gT, ((w + HW) * 2.0 + 0.5) / NV); }
+        ` + sh.fragmentShader.replace('#include <color_fragment>', `
+          vec2 w = vW.xz;
+          ${fine ? '' : `vec2 pe = abs(w - patchAt.xy); if (max(pe.x, pe.y) < ${(PATCH / 2 - 0.7).toFixed(2)}) discard;`}
+          vec4 g = gS(w); vec4 mk = texture2D(mT, ((w + HW) * 2.0 + 0.5) / NV);
+          vec2 rc = texture2D(rT, (w + HW) / (2.0 * HW)).rg * rutOn;
+          vec3 n1 = texture2D(nT, w * 0.31).rgb, n2 = texture2D(nT, mat2(0.8, 0.6, -0.6, 0.8) * w * 0.93).rgb, nb = texture2D(nT, w * 0.021).rgb, nc = texture2D(nT, w.yx * 0.083 + 0.37).rgb;
+          gDirt = clamp(smoothstep(0.32, 0.62, mk.r + (nc.b - 0.5) * 0.9 * step(0.02, mk.r) * step(mk.r, 0.98)) + smoothstep(0.25, 0.8, rc.g), 0.0, 1.0);
+          float loose = max(mk.g, smoothstep(0.02, 0.09, rc.r)), work = clamp(max(loose, rc.g), 0.0, 1.0);
+          // slopes: graded ground + ruts + clods
+          vec2 sl = g.gb, ex = vec2(0.09, 0.0);
+          float rL = rutS(w - ex.xy), rR = rutS(w + ex.xy), rD = rutS(w - ex.yx), rU = rutS(w + ex.yx);
+          sl += vec2(rR - rL, rU - rD) / 0.18;
+          float amp = mix(0.03, (0.010 + 0.052 * work) * (0.45 + 1.1 * nc.b), gDirt), o = 0.004;
+          vec2 c1 = vec2(texture2D(nT, w * 0.31 + vec2(o, 0.0)).r - n1.r, texture2D(nT, w * 0.31 + vec2(0.0, o)).r - n1.r) / (o / 0.31);
+          vec2 q2 = mat2(0.8, 0.6, -0.6, 0.8) * w * 0.93; vec2 c2 = vec2(texture2D(nT, q2 + vec2(o, 0.0)).r - n2.r, texture2D(nT, q2 + vec2(0.0, o)).r - n2.r) / (o / 0.93);
+          c2 = vec2(0.8 * c2.x + 0.6 * c2.y, -0.6 * c2.x + 0.8 * c2.y);
+          sl += c1 * amp * 1.5 + c2 * amp * 0.6;
+          gN = normalize(vec3(-sl.x, 1.0, -sl.y));
+          // hollows are dark and damp, crests dry out
+          float wide = 0.25 * (rutS(w + vec2(0.3, 0.0)) + rutS(w - vec2(0.3, 0.0)) + rutS(w + vec2(0.0, 0.3)) + rutS(w - vec2(0.0, 0.3)));
+          float hollow = clamp((wide - rc.r) * 7.0, 0.0, 1.0), crest = clamp((rc.r - wide) * 9.0, 0.0, 1.0);
+          gAO = 1.0 - 0.55 * hollow - 0.30 * (1.0 - n1.r) * mix(0.12, 1.0, work);
+          float damp = clamp(0.52 + (nb.b - 0.5) * 2.6 + (nc.b - 0.5) * 0.9 + hollow * 0.7 + rc.g * 0.25 - crest * 0.5 - mk.g * 0.2, 0.0, 1.0);
+          vec3 dirt = mix(vec3(0.150, 0.102, 0.066), vec3(0.040, 0.026, 0.017), damp);
+          dirt *= 0.62 + 0.3 * n1.r * work + 0.3 * n1.g + 0.4 * n2.g; dirt = mix(dirt, dirt * vec3(1.08, 1.0, 0.9), nc.b);
+          vec3 grass = mix(vec3(0.055, 0.092, 0.018), vec3(0.135, 0.155, 0.042), clamp(nc.b * 1.5 - 0.35 + (n2.g - 0.5) * 0.8, 0.0, 1.0));
+          grass = mix(grass, vec3(0.13, 0.095, 0.05), smoothstep(0.6, 0.85, nb.b + (n1.g - 0.5) * 0.5)) * (0.55 + 0.8 * n2.g);
+          diffuseColor.rgb = mix(grass, dirt, gDirt);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72), smoothstep(0.4, 0.7, mk.b - work * 0.35 + (n1.g - 0.5) * 0.5));
+          gRough = mix(1.0, mix(0.97, 0.76, smoothstep(0.6, 1.0, damp)), gDirt);
+          // the low sun: walk toward it and see whether a rut wall or a jump is in the way
+          gSun = 1.0; vec2 dir = sunW.xz; float up = sunW.y;
+          for (int i = 1; i <= ${LOW ? 4 : 7}; i++) { float t = float(i) * ${LOW ? '0.12' : '0.075'}; gSun = min(gSun, 1.0 - smoothstep(0.0, 0.035, rutS(w + dir * t) - rc.r - (up + dot(g.gb, -dir)) * t)); }
+          ${LOW ? '' : `for (int i = 1; i <= 8; i++) { float t = float(i * i) * 0.16 + 0.3; gSun = min(gSun, 1.0 - smoothstep(0.0, 0.12 + t * 0.03, gS(w + dir * t).r - g.r - up * t)); }`}
+          #include <color_fragment>`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal = normalize((viewMatrix * vec4(gN, 0.0)).xyz);')
+        .replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n reflectedLight.directDiffuse *= gSun * mix(1.0, gAO, 0.35); reflectedLight.directSpecular *= gSun * gAO;')
+        .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse *= gAO; reflectedLight.indirectSpecular *= gAO;');
+    };
+    return m;
+  }
+  const terrainMat = dirtMaterial(false);
+  const patch = (() => {
+    const n = Math.round(PATCH / RS), geo = new THREE.PlaneGeometry(PATCH, PATCH, n, n); geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, dirtMaterial(true)); m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
+  })();
+  function placePatch(x, z) { U.patchAt.value.set(Math.round(x / CS) * CS, Math.round(z / CS) * CS, 1); }
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { nT: U.nT, sunW: U.sunW },
+    vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D nT; uniform vec3 sunW; varying vec3 d; void main(){ vec3 v = normalize(d); float y = max(v.y, 0.0), s = max(dot(v, sunW), 0.0);
+      vec3 c = mix(vec3(0.50, 0.60, 0.68), vec3(0.10, 0.26, 0.56), pow(y, 0.55)); c += vec3(1.0, 0.72, 0.42) * (pow(s, 6.0) * 0.22 + pow(s, 900.0) * 6.0);
+      vec2 p = v.xz / (y + 0.22); float k = texture2D(nT, p * 0.055).b * 0.65 + texture2D(nT, p * 0.17 + 0.3).b * 0.35; k = smoothstep(0.5, 0.72, k) * smoothstep(0.02, 0.22, y);
+      c = mix(c, vec3(0.92, 0.9, 0.88) + vec3(0.3, 0.2, 0.1) * pow(s, 4.0), k * 0.75); gl_FragColor = vec4(c, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` }));
+  sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
+  { const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(); es.add(sky.clone()); scene.environment = pm.fromScene(es, 0, 1, 1000).texture; scene.environmentIntensity = 0.45; pm.dispose(); }
+  for (let cz = 0; cz < NC; cz++) for (let cx = 0; cx < NC; cx++) {
+    const S = CH + 1, geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(S * S * 3), gi = new Uint32Array(S * S);
+    for (let lz = 0; lz < S; lz++) for (let lx = 0; lx < S; lx++) {
+      const l = lz * S + lx, ix = cx * CH + lx, iz = cz * CH + lz;
+      pos[l * 3] = ix * CS - HW; pos[l * 3 + 2] = iz * CS - HW; gi[l] = idx(ix, iz);
+    }
+    const ind = [];
+    for (let lz = 0; lz < CH; lz++) for (let lx = 0; lx < CH; lx++) { const a = lz * S + lx, b = a + 1, c = a + S, d = c + 1; ind.push(a, c, b, b, c, d); }
+    geo.setIndex(ind);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(S * S * 3).fill(0).map((v, i) => i % 3 === 1 ? 1 : 0), 3));
+    const mesh = new THREE.Mesh(geo, terrainMat);
+    mesh.receiveShadow = true; scene.add(mesh);
+    chunks.push({ geo, pos, gi, dirty: true });
+  }
+  const skirtMat = new THREE.MeshStandardMaterial({ color: 0x55602f, roughness: 1 });
+  for (const [w, d, x, z] of [[900, 400, 0, -255], [900, 400, 0, 255], [400, 110, -255, 0], [400, 110, 255, 0]]) {
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(w, d), skirtMat);
+    s.rotation.x = -Math.PI / 2; s.position.set(x, 2.7, z); scene.add(s);
+  }
+
+  function updateChunks() {
+    let any = false;
+    for (const c of chunks) {
+      if (!c.dirty) continue;
+      any = true;
+      const { pos, gi } = c;
+      for (let l = 0; l < gi.length; l++) pos[l * 3 + 1] = hAt(gi[l]);
+      c.geo.attributes.position.needsUpdate = true;
+      c.geo.computeBoundingSphere(); c.dirty = false;
+    }
+    if (any) { syncGround(); plantTufts(); }
+    syncRuts();
+  }
+
+  // ---- grass: little clumps of blades, only where there is grass
+  const tufts = (() => {
+    const v = [], c = [], R = mulberry32(12), col = new THREE.Color();
+    for (let i = 0; i < 9; i++) {
+      const a = R() * 6.28, d = R() * 0.16, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.09 + R() * 0.13, t = R() * 6.28, wx = Math.cos(t) * 0.012, wz = Math.sin(t) * 0.012, bx = (R() - 0.5) * 0.12, bz = (R() - 0.5) * 0.12;
+      v.push(x - wx, 0, z - wz, x + wx, 0, z + wz, x + bx, h, z + bz);
+      for (const k of [0.35, 0.35, 1]) { col.setRGB(0.17 * k, 0.24 * k, 0.05 * k); c.push(col.r, col.g, col.b); }
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(v), 3)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(c), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(v.length).map((q, i) => i % 3 === 1 ? 1 : 0), 3));
+    const n = LOW ? 9000 : 34000, im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }), n);
+    im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
+    const at = [], fill = () => { let guard = 0; while (at.length < n && guard++ < n * 20) { // thickest along the edge of the track, where you see it
+      const k = Math.floor(R() * M), o = (4.2 + 9 * R() * R()) * (R() < 0.5 ? 1 : -1), x = TX[k] + TTZ[k] * o, z = TZ[k] - TTX[k] * o;
+      if (Math.abs(x) > HW - 1 || Math.abs(z) > HW - 1 || trk[cellAt(x, z)]) continue;
+      at.push([x, z, R() * 6.28, 0.7 + R() * 0.9]);
+    } im.count = at.length; };
+    return { im, at, fill };
+  })();
+  function plantTufts() {
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
+    if (!tufts.at.length) tufts.fill();
+    tufts.at.forEach(([x, z, a, k], i) => { const s = sand[cellAt(x, z)] > 0.04 ? 0 : k; m4.compose(p.set(x, heightAt(x, z) - 0.01, z), q.setFromAxisAngle(Y, a), sc.set(s, s, s)); tufts.im.setMatrixAt(i, m4); });
+    tufts.im.instanceMatrix.needsUpdate = true;
+  }
+
+  // ---- roost: clods and dust off the back tire
+  const roost = (() => {
+    const n = LOW ? 90 : 220, im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.045, 0), new THREE.MeshStandardMaterial({ color: 0x3a281b, roughness: 1 }), n);
+    im.frustumCulled = false; im.castShadow = !LOW; scene.add(im);
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 2, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+    const dt = new THREE.CanvasTexture(cv), dust = [];
+    for (let i = 0; i < (LOW ? 14 : 30); i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dt, color: 0xa98c6c, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); dust.push({ s, t: 9, life: 1, v: new THREE.Vector3() }); }
+    return { im, dust, p: Array.from({ length: n }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, s: 1, live: false })), i: 0, j: 0, acc: 0, dacc: 0 };
+  })();
+  const rM = new THREE.Matrix4(), rQ = new THREE.Quaternion(), rP = new THREE.Vector3(), rS = new THREE.Vector3();
+  function roostTick(dt, inp) {
+    const dirt = trk[cellAt(bike.x, bike.z)] || sand[cellAt(bike.x, bike.z)] > 0.05;
+    const go = mode === 'bike' && !bike.air && !bike.crashed && dirt && bike.v > 1.5 ? clamp(inp.thr * (1.15 - bike.v / VMAX) + Math.abs(bike.roll) * 0.7 * (0.3 + inp.thr) + bike.comp * 0.5, 0, 1.4) : 0;
+    const f = bfwd(), l = [f[1], -f[0]], out = -Math.sign(bike.turnK) * Math.abs(bike.roll), rx = bike.x - f[0] * 0.95, rz = bike.z - f[1] * 0.95;
+    roost.acc += go * dt * (LOW ? 55 : 130); roost.dacc += go * dt * (LOW ? 8 : 16);
+    while (roost.acc > 1) {
+      roost.acc--; const p = roost.p[roost.i = (roost.i + 1) % roost.p.length], b = 2 + Math.random() * 5, o = out * (2 + Math.random() * 4) + (Math.random() - 0.5) * 1.6;
+      Object.assign(p, { live: true, x: rx, y: bike.y + 0.08, z: rz, vx: f[0] * (bike.v * 0.35 - b) + l[0] * o, vy: 1.8 + Math.random() * 3.6, vz: f[1] * (bike.v * 0.35 - b) + l[1] * o, s: 0.4 + Math.random() ** 2 * 1.5 });
+    }
+    while (roost.dacc > 1) { roost.dacc--; const d = roost.dust[roost.j = (roost.j + 1) % roost.dust.length]; d.t = 0; d.life = 0.7 + Math.random() * 0.6; d.s.position.set(rx, bike.y + 0.2, rz); d.v.set(f[0] * bike.v * 0.25 + l[0] * out * 1.5, 0.5 + Math.random() * 0.5, f[1] * bike.v * 0.25 + l[1] * out * 1.5); }
+    roost.p.forEach((p, i) => {
+      if (p.live) { p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.vy < 0 && p.y < heightAt(p.x, p.z)) p.live = false; }
+      const s = p.live ? p.s : 0; roost.im.setMatrixAt(i, rM.compose(rP.set(p.x, p.y, p.z), rQ.set(Math.sin(i + p.y * 3), Math.cos(i * 2 + p.x), 0.4, 1).normalize(), rS.set(s, s * 0.8, s)));
+    });
+    roost.im.instanceMatrix.needsUpdate = true;
+    for (const d of roost.dust) { d.t += dt; const k = d.t / d.life; d.s.visible = k < 1; if (k < 1) { d.s.position.addScaledVector(d.v, dt); d.s.scale.setScalar(0.5 + k * 1.9); d.s.material.opacity = 0.2 * (1 - k); } }
+  }
+
+  // ================= Models =================
+  const mats = {};
+  const mat = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: 0.05, flatShading: true }));
+  function box(parent, w, h, d, color, x = 0, y = 0, z = 0) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
+  }
+  function wheelMesh(parent, r, w, color, x, y, z, seg = 14) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, seg), mat(color));
+    m.rotation.z = Math.PI / 2; m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
+  }
+  const YEL = 0xf2b705, DARK = 0x242526, GLASS = 0x2f4450, ORANGE = 0xff5a1f, PLATE = 0xffd21f, TIRE = 0x1b1b1b;
+  const JERSEY = 0x1f5fb0;
+
+  function makeRider(parent, standing) {
+    const g = new THREE.Group(); parent.add(g);
+    const legs = [];
+    if (standing) {
+      for (const x of [-0.13, 0.13]) { const l = new THREE.Group(); l.position.set(x, 0.85, 0); g.add(l); box(l, 0.18, 0.72, 0.2, 0xe8e4dc, 0, -0.38, 0); box(l, 0.2, 0.22, 0.3, DARK, 0, -0.76, 0.04); legs.push(l); }
+      box(g, 0.44, 0.6, 0.26, JERSEY, 0, 1.15, 0);
+      box(g, 0.12, 0.5, 0.14, JERSEY, 0.29, 1.12, 0); box(g, 0.12, 0.5, 0.14, JERSEY, -0.29, 1.12, 0);
+      box(g, 0.32, 0.32, 0.36, 0xf4efe6, 0, 1.63, 0.01); box(g, 0.26, 0.1, 0.06, DARK, 0, 1.64, 0.2); box(g, 0.34, 0.06, 0.14, ORANGE, 0, 1.8, 0.14);
+    }
+    return { g, legs };
+  }
+  function makeBike() {
+    const g = new THREE.Group();
+    const body = new THREE.Group(); g.add(body);
+    const wheels = [];
+    // the fork, front wheel and bars turn together about the raked steering axis through the front axle
+    const RAKE = 0.45;
+    function frontPivot(parent) {
+      const axis = new THREE.Group(); axis.position.set(0, 0.34, 0.72); axis.rotation.x = -RAKE; parent.add(axis);
+      const turn = new THREE.Group(); axis.add(turn);
+      const back = new THREE.Group(); back.rotation.x = RAKE; turn.add(back);
+      const inner = new THREE.Group(); inner.position.set(0, -0.34, -0.72); back.add(inner); // children keep bike coordinates
+      return { turn, inner };
+    }
+    const fw = frontPivot(g), fb = frontPivot(body), front = [fw.turn, fb.turn];
+    for (const z of [0.72, -0.72]) {
+      const wg = new THREE.Group(); wg.position.set(0, 0.34, z); (z > 0 ? fw.inner : g).add(wg);
+      wheelMesh(wg, 0.34, 0.13, TIRE, 0, 0, 0, 10); wheelMesh(wg, 0.12, 0.15, 0x9a9da0, 0, 0, 0, 8);
+      box(wg, 0.02, 0.5, 0.06, 0x555555, 0.07, 0, 0);
+      wheels.push(wg);
+    }
+    box(body, 0.12, 0.12, 1.0, 0x3b3d40, 0, 0.62, -0.02);
+    box(body, 0.28, 0.3, 0.38, 0x4a4c4f, 0, 0.5, 0.05);
+    box(body, 0.38, 0.22, 0.5, ORANGE, 0, 0.86, 0.22);
+    box(body, 0.26, 0.09, 0.72, DARK, 0, 0.93, -0.26);
+    const rf = box(body, 0.2, 0.05, 0.55, ORANGE, 0, 0.98, -0.72); rf.rotation.x = -0.25;
+    const ff = box(fb.inner, 0.18, 0.05, 0.36, ORANGE, 0, 0.74, 0.8); ff.rotation.x = 0.2;
+    const pl = box(fb.inner, 0.32, 0.26, 0.04, PLATE, 0, 1.02, 0.58); pl.rotation.x = -0.35;
+    const fork = new THREE.Group(); fork.position.set(0, 0.34, 0.72); fork.rotation.x = -RAKE; fb.inner.add(fork);
+    box(fork, 0.05, 0.78, 0.05, 0xc0c3c6, 0.1, 0.39, 0); box(fork, 0.05, 0.78, 0.05, 0xc0c3c6, -0.1, 0.39, 0);
+    box(fb.inner, 0.72, 0.04, 0.04, 0x2a2a2a, 0, 1.12, 0.46);
+    const grips = [1, -1].map(sd => { const p = new THREE.Object3D(); p.position.set(0.31 * sd, 1.13, 0.44); fb.inner.add(p); return p; });
+    const ex = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.6, 8), mat(0x8a8d90)); ex.rotation.x = Math.PI / 2 - 0.2; ex.position.set(0.17, 0.72, -0.45); body.add(ex);
+    // rider, pivoting at the hips
+    const rider = new THREE.Group(); rider.position.set(0, 0.98, -0.2); body.add(rider);
+    // legs[0] is the left leg (+x is the rider's left); each limb is a unit box stretched between two joints
+    const bone = (w, c) => { const m = box(body, w, w, 1, c); return m; };
+    const legs = [1, -1].map(sd => ({ sd, out: 0, thigh: bone(0.14, 0xe8e4dc), shin: bone(0.13, 0xe8e4dc), boot: box(body, 0.15, 0.16, 0.28, DARK) }));
+    const arms = [1, -1].map(sd => ({ sd, up: bone(0.1, JERSEY), fore: bone(0.09, JERSEY) }));
+    const torso = new THREE.Group(); rider.add(torso);
+    box(torso, 0.4, 0.55, 0.24, JERSEY, 0, 0.3, 0);
+    const head = new THREE.Group(); head.position.set(0, 0.6, 0.04); torso.add(head);
+    box(head, 0.3, 0.3, 0.34, 0xf4efe6, 0, 0.12, 0.02); box(head, 0.24, 0.09, 0.06, DARK, 0, 0.13, 0.2);
+    box(head, 0.32, 0.05, 0.14, ORANGE, 0, 0.28, 0.16); box(head, 0.16, 0.1, 0.12, 0xf4efe6, 0, 0.02, 0.22);
+    return { g, body, wheels, rider, torso, head, front, grips, legs, arms };
+  }
+  function makeExcavator() {
+    const g = new THREE.Group();
+    box(g, 0.8, 0.7, 4.2, DARK, 1.25, 0.35, 0); box(g, 0.8, 0.7, 4.2, DARK, -1.25, 0.35, 0);
+    box(g, 1.6, 0.4, 2.6, 0x3a3c3e, 0, 0.7, 0);
+    const swing = new THREE.Group(); swing.position.y = 0.9; g.add(swing);
+    box(swing, 2.6, 1.0, 2.8, YEL, 0, 0.5, -0.2); box(swing, 2.6, 0.9, 0.7, 0x3a3c3e, 0, 0.55, -1.8);
+    box(swing, 1.1, 1.3, 1.3, YEL, -0.7, 1.6, 0.4); box(swing, 0.9, 0.9, 0.05, GLASS, -0.7, 1.7, 1.06);
+    const boom = new THREE.Group(); boom.position.set(0.55, 1.7, 1.0); swing.add(boom);
+    box(boom, 0.45, 0.5, 3.2, YEL, 0, 0, 1.6);
+    const stick = new THREE.Group(); stick.position.z = 3.2; stick.rotation.x = 1.2; boom.add(stick);
+    box(stick, 0.35, 0.4, 2.2, YEL, 0, 0, 1.1);
+    const bucket = new THREE.Group(); bucket.position.z = 2.2; stick.add(bucket);
+    box(bucket, 1.4, 0.85, 1.0, 0x4a4c4e, 0, 0, 0.2);
+    const load = box(bucket, 1.0, 0.55, 0.75, 0xb8906a, 0, 0.5, 0.2); load.visible = false;
+    return { g, swingG: swing, boomG: boom, stickG: stick, load };
+  }
+
+  const bike = Object.assign({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, stand: 0, crashed: false, crashT: 0, spin: 0, gp: 0 }, makeBike());
+  scene.add(bike.g);
+  const ex = Object.assign({ x: -1.5, z: 20, yaw: Math.PI / 2, speed: 0, swing: 0, reach: 5, bucket: 0, anim: -1, pitch: 0, roll: 0, r: 2.3 }, makeExcavator());
+  scene.add(ex.g);
+  const walker = { x: 0, z: 0, yaw: 0, walk: 0, ...makeRider(scene, true) };
+  // where the bucket will bite
+  const aim = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.6, 28), new THREE.MeshBasicMaterial({ color: 0xffd21f, transparent: true, opacity: 0.8, depthWrite: false }));
+  aim.rotation.x = -Math.PI / 2; scene.add(aim);
+
+  // ================= Track dressing =================
+  const gate = { plates: [], up: true, drop: 0 };
+  function buildStatics() {
+    const gp = trackPose(GATE_S), fx = Math.sin(gp.yaw), fz = Math.cos(gp.yaw), lx = fz, lz = -fx;
+    const gy = heightAt(gp.x, gp.z);
+    const gg = new THREE.Group(); gg.position.set(gp.x, gy, gp.z); gg.rotation.y = gp.yaw; scene.add(gg);
+    for (const s of [-1, 1]) box(gg, 0.2, 2.6, 0.2, 0x8d9296, s * 4.3, 1.3, -0.4);
+    box(gg, 8.8, 0.12, 0.6, 0x5e6368, 0, 0.06, -0.3);
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 16;
+    const cx = cv.getContext('2d'); for (let i = 0; i < 16; i++) for (let j = 0; j < 2; j++) { cx.fillStyle = (i + j) % 2 ? '#15130f' : '#f4efe6'; cx.fillRect(i * 8, j * 8, 8, 8); }
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter;
+    const banner = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.5, 0.1), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }));
+    banner.position.set(0, 2.45, -0.4); banner.castShadow = true; gg.add(banner);
+    for (let k = 0; k < 8; k++) {
+      const p = new THREE.Group(); p.position.set(-3.5 + k, 0.1, 0); gg.add(p);
+      box(p, 0.9, 0.55, 0.06, k % 2 ? 0xd9dde0 : 0xb9bec2, 0, 0.28, 0);
+      gate.plates.push(p);
+    }
+    void lx; void lz;
+    // track stakes: instanced posts both sides of the track, pushed out on the berms
+    const pts = [];
+    for (let s = 0; s < TL; s += 5) {
+      const k = Math.round(s / DS) % M;
+      let outL = 5.3, outR = 5.3;
+      for (const b of BERMS) if (s > b.s0 - 4 && s < b.s1 + 4) { if (b.sign > 0) outL = 8.6; else outR = 8.6; }
+      for (const [side, off] of [[1, outL], [-1, outR]]) {
+        const x = TX[k] + TTZ[k] * off * side, z = TZ[k] - TTX[k] * off * side;
+        if (Math.abs(s - GATE_S) < 3) continue;
+        pts.push([x, z, (s / 5) % 2]);
+      }
+    }
+    const post = new THREE.BoxGeometry(0.12, 0.9, 0.12);
+    for (const c of [0, 1]) {
+      const list = pts.filter(p => p[2] === c);
+      const im = new THREE.InstancedMesh(post, mat(c ? 0xf4efe6 : ORANGE), list.length);
+      const m4 = new THREE.Matrix4();
+      list.forEach((p, i) => { m4.makeTranslation(p[0], heightAt(p[0], p[1]) + 0.45, p[1]); im.setMatrixAt(i, m4); });
+      im.castShadow = true; scene.add(im);
+    }
+    // trees around the rim
+    const R = mulberry32(5), trunks = [], tops = [];
+    for (let i = 0; i < 90; i++) {
+      const a = R() * Math.PI * 2, rr = 58 + R() * 40, x = Math.cos(a) * rr, z = Math.sin(a) * rr;
+      trunks.push([x, z, 0.8 + R() * 0.6]); tops.push([x, z, 1 + R() * 0.8]);
+    }
+    const tg = new THREE.CylinderGeometry(0.22, 0.3, 1.6, 6), cg = new THREE.ConeGeometry(1.8, 4.2, 7);
+    const ti = new THREE.InstancedMesh(tg, mat(0x5a4230), trunks.length), ci = new THREE.InstancedMesh(cg, mat(0x3b5a2a), tops.length);
+    const m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), q = new THREE.Quaternion(), p3 = new THREE.Vector3();
+    trunks.forEach((t, i) => { m4.compose(p3.set(t[0], 2.7 + 0.8 * t[2], t[1]), q, sc.set(t[2], t[2], t[2])); ti.setMatrixAt(i, m4); });
+    tops.forEach((t, i) => { m4.compose(p3.set(t[0], 2.7 + 1.5 * t[2] + 2.1 * t[2], t[1]), q, sc.set(t[2], t[2], t[2])); ci.setMatrixAt(i, m4); });
+    scene.add(ti, ci);
+    // pit tents behind the gate
+    for (const [x, z, c] of [[-40, -52, ORANGE], [-30, -52, 0x1f5fb0], [-20, -52, PLATE]]) {
+      const t = new THREE.Group(); t.position.set(x, heightAt(x, z), z); scene.add(t);
+      for (const sx of [-1.9, 1.9]) for (const sz of [-1.9, 1.9]) box(t, 0.1, 2.2, 0.1, 0x777777, sx, 1.1, sz);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(2.9, 1.1, 4), mat(c)); roof.rotation.y = Math.PI / 4; roof.position.y = 2.75; roof.castShadow = true; t.add(roof);
+    }
+  }
+
+  // ================= Input =================
+  const keys = new Set(), pressed = new Set();
+  let started = false;
+  addEventListener('keydown', e => {
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+    if (!e.repeat) pressed.add(e.code);
+    keys.add(e.code);
+    if (!started && (e.code === 'Enter' || e.code === 'Space')) begin();
+    else if (started) sfx.init();
+    if (e.code === 'KeyM' && !e.repeat) toast(sfx.toggle() ? 'Sound off. Press M to turn it back on.' : 'Sound on.', 1.6);
+  });
+  addEventListener('keyup', e => keys.delete(e.code));
+  addEventListener('blur', () => keys.clear());
+  canvas.addEventListener('wheel', e => { e.preventDefault(); viewH = clamp(viewH * (e.deltaY > 0 ? 1.1 : 0.9), 12, 70); }, { passive: false });
+  let prevPad = [];
+  const dzn = v => Math.abs(v) < 0.16 ? 0 : v;
+  let forced = null; // test hook
+  function readInput() {
+    const k = c => keys.has(c) ? 1 : 0;
+    const inp = {
+      thr: k('KeyW'), brk: k('KeyS'),
+      lean: k('ArrowDown') + k('KeyK') - k('ArrowUp') - k('KeyI'),
+      fwd: k('KeyW') + k('ArrowUp') - k('KeyS') - k('ArrowDown'),
+      turn: k('KeyA') + k('ArrowLeft') - k('KeyD') - k('ArrowRight'),
+      swing: k('KeyQ') - k('KeyE'), reach: k('KeyT') - k('KeyG'), cam: k('KeyZ') - k('KeyC'),
+      smooth: !!k('KeyR'), action: pressed.has('Space'), hop: pressed.has('KeyX') || pressed.has('Enter'),
+      reset: pressed.has('KeyR') || pressed.has('Backspace'), gate: false, start: false
+    };
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    for (const p of pads) {
+      if (!p) continue;
+      const b = i => p.buttons[i] ? p.buttons[i].value : 0;
+      const bp = i => p.buttons[i] && p.buttons[i].pressed && !prevPad[i];
+      const lx = dzn(p.axes[0] || 0), ly = dzn(p.axes[1] || 0), rx = dzn(p.axes[2] || 0), ry = dzn(p.axes[3] || 0);
+      inp.thr += b(7); inp.brk += b(6);
+      inp.turn += -lx; inp.fwd += -ly + b(7) - b(6);
+      if (mode === 'bike') inp.lean += ly + ry;
+      else if (mode === 'ex') { inp.swing += -rx + b(4) - b(5); inp.reach += -ry; }
+      else { inp.cam += -rx; if (ry) viewH = clamp(viewH * (1 + ry * 0.025), 12, 70); }
+      if (b(2) > 0.5) inp.smooth = true;
+      if (bp(0)) { inp.action = true; inp.start = true; }
+      if (bp(1)) inp.reset = true;
+      if (bp(3)) inp.hop = true;
+      if (bp(8)) inp.gate = true;
+      if (bp(9)) inp.start = true;
+      prevPad = p.buttons.map(x => x.pressed);
+      break;
+    }
+    if (touch.on) {
+      if (mode === 'bike') {
+        inp.turn += -touch.lx; inp.thr += clamp(-touch.ly / 0.6, 0, 1); inp.brk += clamp(touch.ly / 0.6, 0, 1); inp.lean += touch.ry;
+      } else {
+        inp.fwd += -touch.ly; inp.turn += -touch.lx;
+        if (mode === 'ex') { inp.swing += -touch.rx; inp.reach += -touch.ry; }
+        else { inp.cam += -touch.rx; if (touch.ry) viewH = clamp(viewH * (1 + touch.ry * 0.025), 12, 70); }
+      }
+      if (touch.smooth) inp.smooth = true;
+      if (touch.act) { if (mode === 'bike') inp.reset = true; else inp.action = true; touch.act = false; }
+      if (touch.hop) { inp.hop = true; touch.hop = false; }
+    }
+    if (forced) Object.assign(inp, forced);
+    inp.thr = clamp(inp.thr, 0, 1); inp.brk = clamp(inp.brk, 0, 1); inp.lean = clamp(inp.lean, -1, 1);
+    inp.fwd = clamp(inp.fwd, -1, 1); inp.turn = clamp(inp.turn, -1, 1);
+    inp.swing = clamp(inp.swing, -1, 1); inp.reach = clamp(inp.reach, -1, 1);
+    pressed.clear();
+    return inp;
+  }
+
+  // ================= HUD helpers =================
+  const $ = id => document.getElementById(id);
+  let toastTimer = 0;
+  function toast(msg, t = 2.6) { const el = $('toast'); if (el.textContent !== msg) el.textContent = msg; el.hidden = false; toastTimer = t; }
+  const hintCool = {};
+  function hint(key, msg, t) { const now = performance.now(); if ((hintCool[key] || 0) > now) return; hintCool[key] = now + 6000; toast(msg, t); }
+  const setText = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
+  const fmt = t => { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
+
+  // ================= Touch =================
+  const touch = { on: false, L: null, R: null, lx: 0, ly: 0, rx: 0, ry: 0, act: false, hop: false, smooth: false };
+  const STICK_R = 56;
+  function enableTouch() {
+    if (touch.on) return;
+    touch.on = true; $('app').classList.add('touch'); lastMode = '';
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    sun.shadow.mapSize.set(1024, 1024);
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+    resize(); checkRotate();
+  }
+  const stickEl = k => $(k === 'L' ? 'stickL' : 'stickR');
+  function stickHome(k) {
+    const el = stickEl(k), x = k === 'L' ? 96 : innerWidth - 96, y = innerHeight - 92;
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.firstChild.style.transform = ''; el.classList.add('idle'); el.hidden = false;
+  }
+  function checkRotate() { if (touch.on) { if (!touch.L) stickHome('L'); if (!touch.R) stickHome('R'); } $('rotate').hidden = !(touch.on && innerHeight > innerWidth); }
+  addEventListener('resize', checkRotate);
+  addEventListener('touchstart', enableTouch, { passive: true });
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) setTimeout(enableTouch, 0);
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  const layer = $('touch');
+  function moveStick(k, e) {
+    const s = touch[k]; s.x = e.clientX; s.y = e.clientY;
+    let dx = s.x - s.x0, dy = s.y - s.y0, d = Math.hypot(dx, dy);
+    if (d > STICK_R) { s.x0 = s.x - dx / d * STICK_R; s.y0 = s.y - dy / d * STICK_R; dx = s.x - s.x0; dy = s.y - s.y0; }
+    const el = stickEl(k);
+    el.style.left = s.x0 + 'px'; el.style.top = s.y0 + 'px'; el.firstChild.style.transform = `translate(${dx}px, ${dy}px)`;
+    const dead = v => Math.abs(v) < 0.12 ? 0 : v;
+    if (k === 'L') { touch.lx = dead(dx / STICK_R); touch.ly = dead(dy / STICK_R); } else { touch.rx = dead(dx / STICK_R); touch.ry = dead(dy / STICK_R); }
+  }
+  layer.addEventListener('pointerdown', e => {
+    if (!started) return;
+    const k = e.clientX < innerWidth / 2 ? 'L' : 'R';
+    if (touch[k]) return;
+    const hx = k === 'L' ? 96 : innerWidth - 96, hy = innerHeight - 92, near = Math.hypot(e.clientX - hx, e.clientY - hy) < 110;
+    touch[k] = { id: e.pointerId, x0: near ? hx : e.clientX, y0: near ? hy : e.clientY, x: e.clientX, y: e.clientY };
+    try { layer.setPointerCapture(e.pointerId); } catch (err) { }
+    stickEl(k).classList.remove('idle'); moveStick(k, e); sfx.init(); e.preventDefault();
+  });
+  layer.addEventListener('pointermove', e => { for (const k of ['L', 'R']) if (touch[k] && touch[k].id === e.pointerId) moveStick(k, e); });
+  const endStick = e => { for (const k of ['L', 'R']) if (touch[k] && touch[k].id === e.pointerId) { touch[k] = null; stickHome(k); if (k === 'L') touch.lx = touch.ly = 0; else touch.rx = touch.ry = 0; } };
+  layer.addEventListener('pointerup', endStick); layer.addEventListener('pointercancel', endStick);
+  function holdBtn(id, down, up) {
+    const b = $(id);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); b.classList.add('down'); sfx.init(); down(); try { b.setPointerCapture(e.pointerId); } catch (err) { } });
+    const rel = () => { b.classList.remove('down'); if (up) up(); };
+    b.addEventListener('pointerup', rel); b.addEventListener('pointercancel', rel);
+  }
+  holdBtn('tbAct', () => { touch.act = true; });
+  holdBtn('tbHop', () => { touch.hop = true; });
+  holdBtn('tbSmooth', () => { touch.smooth = true; }, () => { touch.smooth = false; });
+  function setBtn(id, label) {
+    const b = $(id);
+    if (label == null) { if (!b.hidden) b.hidden = true; return; }
+    if (b.hidden) b.hidden = false;
+    if (b.textContent !== label) b.textContent = label;
+  }
+  function updateTouchUI() {
+    if (!touch.on) return;
+    if (mode === 'bike') { setBtn('tbHop', Math.abs(bike.v) < 3 && !bike.air && !bike.crashed ? 'Hop off' : null); setBtn('tbAct', 'Reset'); setBtn('tbSmooth', null); }
+    else if (mode === 'ex') { setBtn('tbHop', 'Hop out'); setBtn('tbAct', ex.bucket > 0 ? 'Dump' : 'Scoop'); setBtn('tbSmooth', 'Smooth'); }
+    else { const n = nearest(); setBtn('tbHop', n ? (n === 'bike' ? 'Ride' : 'Hop in') : null); setBtn('tbAct', null); setBtn('tbSmooth', null); }
+  }
+
+  const KEYS = {
+    bike: [['W / RT', 'Throttle'], ['S / LT', 'Brake'], ['A / D', 'Steer'], ['↑ / ↓', 'Lean forward / back'], ['R / B', 'Back on the track'], ['X / Y', 'Hop off (when slow)']],
+    ex: [['WASD', 'Drive the tracks'], ['Q / E', 'Swing the cab'], ['T / G', 'Reach out / in'], ['Space', 'Scoop, then dump'], ['Hold R', 'Smooth and pack dirt'], ['X / Y', 'Hop out']],
+    foot: [['WASD', 'Walk'], ['X / Y', 'Hop on the bike or excavator'], ['Z / C', 'Rotate view'], ['Wheel', 'Zoom']]
+  };
+  let lastMode = '';
+  function setMode(m) {
+    if (m === lastMode) return; lastMode = m;
+    setText('rigName', m === 'bike' ? 'On the bike' : m === 'ex' ? 'Excavator' : 'On foot');
+    setText('rigEyebrow', m === 'bike' ? '#27 · Rider' : m === 'ex' ? '#27 · Operator seat' : '#27 · Walking');
+    $('rigKeys').innerHTML = KEYS[m].map(([k, t]) => `<li><kbd>${k}</kbd><span>${t}</span></li>`).join('');
+  }
+  function setGauge(label, val, frac, cls = '') {
+    setText('gLabel', label); setText('gVal', val);
+    $('gBar').className = 'bar ' + cls; $('gBar').firstChild.style.width = (clamp(frac, 0, 1) * 100).toFixed(1) + '%';
+  }
+
+  // ================= Sound =================
+  const sfx = (() => {
+    let ac = null, master, noiseBuf, muted = false;
+    const n = {};
+    function noiseSrc() { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.start(); return s; }
+    function gain(v, to) { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }
+    function filt(type, f, q, to) { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (to) b.connect(to); return b; }
+    function osc(type, f, to) { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; if (to) o.connect(to); o.start(); return o; }
+    function init() {
+      if (ac) { ac.resume && ac.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      try { ac = new AC(); } catch (e) { ac = null; return; }
+      const comp = ac.createDynamicsCompressor(); comp.connect(ac.destination);
+      master = gain(0.55, comp);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      n.engOut = gain(0, master); n.chug = gain(0.5, n.engOut); n.engLP = filt('lowpass', 500, 2, n.chug);
+      n.o1 = osc('sawtooth', 60, n.engLP); n.o2g = gain(0.5, n.engLP); n.o2 = osc('square', 60.8, n.o2g);
+      n.lfoG = gain(0.3, n.chug.gain); n.lfo = osc('sine', 20, n.lfoG);
+      n.hydOut = gain(0, master); n.hydBP = filt('bandpass', 520, 5, n.hydOut); n.hyd = osc('sawtooth', 190, n.hydBP);
+      n.dirtOut = gain(0, master); noiseSrc().connect(filt('bandpass', 700, 0.5, n.dirtOut));
+    }
+    const set = (p, v, tc = 0.05) => p.setTargetAtTime(v, ac.currentTime, tc);
+    function update(s) {
+      if (!ac) return;
+      if (s.type === 'bike' && s.on) {
+        const f = 62 + s.rpm * 260;
+        set(n.o1.frequency, f, 0.04); set(n.o2.frequency, f * 1.012, 0.04); set(n.lfo.frequency, f * 0.5, 0.04);
+        set(n.engLP.frequency, 260 + s.rpm * 2200 + s.thr * 600, 0.05);
+        set(n.engOut.gain, 0.05 + s.rpm * 0.12 + s.thr * 0.06, 0.08);
+      } else if (s.type === 'ex') {
+        const f = 33 * (1 + s.rpm * 1.2);
+        set(n.o1.frequency, f); set(n.o2.frequency, f * 1.015); set(n.lfo.frequency, f * 0.28);
+        set(n.engLP.frequency, 260 + s.rpm * 700); set(n.engOut.gain, 0.15 + s.rpm * 0.1, 0.12);
+      } else set(n.engOut.gain, 0, 0.25);
+      set(n.hydOut.gain, s.hyd ? 0.05 : 0, 0.05); set(n.hyd.frequency, 170 + (s.hyd || 0) * 60, 0.1);
+      set(n.dirtOut.gain, s.dirt * 0.2, 0.06);
+      master.gain.value = muted ? 0 : 0.55;
+    }
+    function burst(freq, q, dur, vol, type = 'bandpass') {
+      if (!ac || muted) return;
+      const t = ac.currentTime, g = gain(0, master), f = filt(type, freq, q, g);
+      const s = ac.createBufferSource(); s.buffer = noiseBuf; s.connect(f); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    }
+    function tone(f0, f1, dur, vol, type = 'sine', delay = 0) {
+      if (!ac || muted) return;
+      const t = ac.currentTime + delay, g = gain(0, master), o = ac.createOscillator();
+      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(g); o.start(t); o.stop(t + dur + 0.05);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    }
+    return {
+      init, update,
+      kick() { tone(70, 140, 0.25, 0.35, 'sawtooth'); burst(400, 1, 0.2, 0.15); },
+      land(k) { tone(90, 40, 0.22, 0.2 + 0.45 * k); burst(500, 0.8, 0.25, 0.15 + 0.35 * k); },
+      crash() { tone(120, 40, 0.4, 0.6); burst(900, 0.6, 0.6, 0.5); burst(2400, 0.7, 0.3, 0.2); },
+      crunch() { burst(700, 0.8, 0.45, 0.45); burst(2200, 0.6, 0.2, 0.12); },
+      clank() { tone(300, 120, 0.25, 0.4, 'square'); burst(3000, 2, 0.15, 0.2); },
+      door() { tone(180, 70, 0.12, 0.3); burst(1500, 1.5, 0.08, 0.15); },
+      beep(hi) { tone(hi ? 1320 : 880, hi ? 1320 : 880, hi ? 0.4 : 0.16, 0.18, 'square'); },
+      fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.3, 0.16, 'triangle', i * 0.12)); },
+      toggle() { muted = !muted; if (ac) master.gain.value = muted ? 0 : 0.55; return muted; },
+      get muted() { return muted; }
+    };
+  })();
+
+  // ================= Race state =================
+  let mode = 'bike', simTime = 0;
+  const race = { phase: 'gate', count: 0, lapOn: false, lapStart: 0, next: 1, lap: 0, last: null, best: null, prevS: 0 };
+  function toGate() {
+    const p = trackPose(GATE_S - 2.2);
+    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, crashT: 0, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0 });
+    bike.y = heightAt(p.x, p.z);
+    race.phase = 'gate'; race.count = 3.6; race.lapOn = false; race.next = 1; race.lap = 0;
+    gate.up = true; gate.drop = 0;
+    mode = 'bike'; camYaw = bike.yaw;
+    race.prevS = trackInfo(bike.x, bike.z).s;
+  }
+  function dropGate() {
+    gate.up = false; race.phase = 'race'; race.lapOn = true; race.lapStart = simTime; race.next = 1; race.lap = 1;
+    sfx.clank();
+  }
+  function cpHit(s, cp) { const d = ((s - cp) % TL + TL) % TL; return d < 10; }
+  function trackLap(info) {
+    const s = info.s;
+    if (Math.abs(info.lat) > 11) { race.prevS = s; return; }
+    const cp = CPS[race.next];
+    const crossed = cpHit(s, cp) && !cpHit(race.prevS, cp);
+    race.prevS = s;
+    if (!crossed) return;
+    if (race.next === 0) {
+      if (race.lapOn) {
+        const t = simTime - race.lapStart;
+        race.last = t;
+        const pb = race.best == null || t < race.best;
+        if (pb) { race.best = t; storeBest(); }
+        sfx.fanfare();
+        toast(pb ? `Lap ${race.lap}: ${fmt(t)}. New best lap!` : `Lap ${race.lap}: ${fmt(t)}.`, 3);
+        race.lap++;
+      } else { race.lap = Math.max(1, race.lap + 1); toast('Timing started. Go!', 1.6); }
+      race.lapOn = true; race.lapStart = simTime; race.next = 1;
+    } else race.next = (race.next + 1) % CPS.length;
+  }
+
+  // ================= Bike physics =================
+  const VMAX = 19, WB = 0.72;
+  const bfwd = () => [Math.sin(bike.yaw), Math.cos(bike.yaw)];
+  function crash(why) {
+    if (bike.crashed) return;
+    bike.crashed = true; bike.crashT = 1.7; bike.air = false; bike.crashDir = Math.random() < 0.5 ? -1 : 1;
+    bike.y = heightAt(bike.x, bike.z);
+    sfx.crash(); toast(why + ' Resetting…', 1.7);
+    setJump('Crashed', 'bad', '');
+  }
+  function respawn() {
+    const info = trackInfo(bike.x, bike.z);
+    const s = info.k < 0 ? GATE_S + 3 : (info.s - 4 + TL) % TL;
+    // step back until the spot is flat-ish so we never respawn on a jump face
+    let ss = s;
+    for (let i = 0; i < 40; i++) { const p = trackPose(ss); const i0 = cellAt(p.x, p.z); if (sand[i0] < 0.15) break; ss = (ss - 1 + TL) % TL; }
+    const p = trackPose(ss);
+    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0 });
+    bike.y = heightAt(p.x, p.z); camYaw = bike.yaw;
+    race.prevS = trackInfo(bike.x, bike.z).s;
+  }
+  function groundPitch(x, z, f) { return Math.atan2(heightAt(x + f[0] * WB, z + f[1] * WB) - heightAt(x - f[0] * WB, z - f[1] * WB), 2 * WB); }
+  let lastJump = null;
+  function setJump(grade, cls, stat) { const g = $('jGrade'); if (g.textContent !== grade) g.textContent = grade; g.className = cls; setText('jStat', stat); }
+  function land(f) {
+    const gp = groundPitch(bike.x, bike.z, f);
+    const impact = bike.v * Math.sin(gp) - bike.vy * Math.cos(gp);
+    const vt = bike.v * Math.cos(gp) + bike.vy * Math.sin(gp);
+    const diff = bike.pitch - gp;
+    const airT = bike.airT;
+    bike.lastLand = { pitch: +bike.pitch.toFixed(2), gp: +gp.toFixed(2), fa: +Math.atan2(bike.vy, bike.v).toFixed(2), impact: +impact.toFixed(1) };
+    bike.air = false; bike.y = heightAt(bike.x, bike.z);
+    if (Math.abs(diff) > 0.85 || impact > 15.5) {
+      crash(Math.abs(diff) > 0.85 ? (diff > 0 ? 'Looped out!' : 'Went over the bars!') : 'Too hard a landing!');
+      return;
+    }
+    let loss = Math.max(0, impact - 3.5) * 0.045 + Math.max(0, Math.abs(diff) - 0.12) * 0.6;
+    loss = clamp(loss, 0, 0.75);
+    bike.v = Math.max(0, vt) * (1 - loss);
+    const perfect = impact < 6 && Math.abs(diff) < 0.2;
+    if (perfect && airT > 0.4) bike.v = Math.min(VMAX * 1.05, bike.v * 1.04);
+    bike.vy = bike.v * Math.tan(gp);
+    bike.pitch = lerp(bike.pitch, gp, 0.5); bike.pr = 0;
+    bike.comp = clamp(impact / 9, 0.15, 1);
+    sfx.land(clamp(impact / 12, 0.1, 1));
+    if (airT > 0.4) {
+      let grade = 'Clean landing', cls = 'ok';
+      if (perfect) { grade = 'Perfect landing'; cls = 'good'; }
+      else if (impact > 7 && gp > -0.08) { grade = sand[cellAt(bike.x, bike.z)] > 0.3 ? 'Cased it' : 'Overshot'; cls = 'bad'; }
+      else if (impact > 9.5) { grade = 'Hard landing'; cls = 'bad'; }
+      else if (diff > 0.4) { grade = 'Nose high'; cls = 'bad'; }
+      else if (diff < -0.4) { grade = 'Nose heavy'; cls = 'bad'; }
+      const dist = Math.hypot(bike.x - bike.lx, bike.z - bike.lz);
+      const kept = Math.round(100 * (1 - loss));
+      lastJump = { grade, airT, dist, kept };
+      setJump(grade, cls, `${airT.toFixed(2)} s · ${Math.round(dist * 3.281)} ft · ${kept}%`);
+      if (cls !== 'ok' && airT > 0.6) toast(`${grade} · ${airT.toFixed(2)} s air`, 1.6);
+    }
+  }
+  function bikeStep(inp, h) {
+    if (bike.crashed) {
+      bike.v *= Math.exp(-3 * h);
+      const f = bfwd(); bike.x += f[0] * bike.v * h; bike.z += f[1] * bike.v * h;
+      bike.y = heightAt(bike.x, bike.z);
+      return;
+    }
+    const f = bfwd(), l = [f[1], -f[0]];
+    const slew = bike.air ? 5 : lerp(5, 11, sstep(3, 8, Math.abs(bike.v))); // the lean below adds its own smoothing
+    bike.steer += clamp(inp.turn - bike.steer, -slew * h, slew * h);
+    if (!bike.air) {
+      const gp = groundPitch(bike.x, bike.z, f); bike.gp = gp;
+      const ci = cellAt(bike.x, bike.z);
+      const loose = sand[ci] > 0.05 && !packed[ci], grass = !trk[ci] && sand[ci] < 0.05;
+      const vmax = grass ? 14 : loose ? 16 : VMAX;
+      let a = (engine.on ? inp.thr : 0) * 12 * Math.max(0, 1 - (bike.v / vmax) ** 2);
+      a -= G * Math.sin(gp);
+      const res = 0.4 + (loose ? 2.4 : 0) + (grass ? 1.5 : 0) + 0.012 * bike.v * bike.v;
+      if (inp.brk > 0) { if (bike.v > 0.3) a -= 15 * inp.brk; else a -= 3 * inp.brk; }
+      bike.v += a * h;
+      const rs = res * h; bike.v = Math.abs(bike.v) < rs ? 0 : bike.v - Math.sign(bike.v) * rs;
+      bike.v = Math.max(bike.v, -2.5);
+      if (race.phase === 'gate' && gate.up) bike.v = Math.min(bike.v, 0);
+      // steering: tighter turns when the ground is banked into the turn (berms)
+      const hl = heightAt(bike.x + l[0] * 0.9, bike.z + l[1] * 0.9), hr = heightAt(bike.x - l[0] * 0.9, bike.z - l[1] * 0.9);
+      const bank = (hr - hl) / 1.8 * Math.sign(bike.steer);
+      // a rut wall holds the tires like a little berm, and the groove gently draws the bike in
+      const inRut = ruts.on && !grass ? clamp(ruts.depth / 0.16, 0, 1) * (1 - Math.min(1, Math.abs(ruts.off) / 0.45)) : 0;
+      const bonus = clamp(bank * 1.7 + inRut * 0.22, 0, 0.85);
+      if (inRut > 0 && bike.v > 3) { const g = clamp(ruts.off * 3, -0.55, 0.55) * inRut * h; bike.x += l[0] * g; bike.z += l[1] * g; }
+      // Countersteering. The stick asks for a turn; at speed the bike has to be tipped into its lean first, and
+      // only the lean makes it turn. tip = how far into that lean it is (-1..1), turnK = the turn that follows it.
+      // At walking pace there is nothing to tip, so the bars steer directly.
+      const fast = sstep(3, 8, Math.abs(bike.v));
+      const tipA = (bike.steer - bike.tip) * 420 - bike.tipV * 37;
+      bike.tipV += tipA * h; bike.tip += bike.tipV * h;
+      bike.turnK += (lerp(bike.steer, bike.tip, fast) - bike.turnK) * (1 - Math.exp(-lerp(40, 24, fast) * h));
+      const denom = 2.2 + 0.07 * bike.v * bike.v * (1 - bonus), k = bike.turnK / denom;
+      const into = bike.turnK / denom * 1.44; // small angle the wheel holds once the bike is in the turn
+      const push = clamp(bike.tipV * 0.05, -0.3, 0.3) * fast; // the quick push the wrong way that starts the lean
+      bike.bars += (clamp(into * lerp(1, 0.6, fast) - push, -0.6, 0.6) - bike.bars) * (1 - Math.exp(-45 * h));
+      bike.bankA = Math.atan((hl - hr) / 1.8);
+      const yawRate = clamp(bike.v, -3, 30) * k;
+      bike.yaw += yawRate * h;
+      const leanG = bike.v * bike.v * lerp(bike.turnK, bike.tip, fast) / denom / 9.8;
+      bike.roll = -clamp(Math.atan(leanG), -0.9, 0.9);
+      bike.x += f[0] * bike.v * h; bike.z += f[1] * bike.v * h;
+      // packing loose dirt under the wheels
+      if (loose && Math.abs(bike.v) > 2 && Math.random() < 0.3) { packed[ci] = 1; markRegion(bike.x, bike.z, 1); }
+      bike.dirt = loose ? clamp(Math.abs(bike.v) / 12, 0, 1) : 0;
+      const hN = heightAt(bike.x, bike.z);
+      const yBall = bike.y + bike.vy * h - 0.5 * G * h * h;
+      if (yBall > hN + 0.025 && bike.v > 3.5) {
+        bike.air = true; bike.airT = 0; bike.y = yBall; bike.vy -= G * h; bike.pr = 0;
+        bike.lx = bike.x; bike.lz = bike.z; bike.peak = 0;
+      } else {
+        bike.vy = clamp((hN - bike.y) / h, -30, 30); bike.y = hN;
+        bike.pitch += (gp - bike.pitch) * Math.min(1, h * 22);
+      }
+    } else {
+      bike.airT += h;
+      bike.vy -= G * h; bike.y += bike.vy * h;
+      bike.x += f[0] * bike.v * h; bike.z += f[1] * bike.v * h;
+      bike.yaw += bike.steer * 0.45 * h;
+      bike.roll = lerp(bike.roll, -bike.steer * 0.25, 1 - Math.exp(-3 * h));
+      // off the ground there is no tire to push on: turn the bars freely and hand the lean back smoothly on landing
+      bike.tipV *= Math.exp(-6 * h); bike.bars = lerp(bike.bars, bike.steer * 0.2, 1 - Math.exp(-8 * h)); bike.bankA *= Math.exp(-5 * h);
+      const back = Math.tan(-bike.roll) * 9.8 * (2.2 + 0.07 * bike.v * bike.v) / Math.max(9, bike.v * bike.v);
+      bike.tip = clamp(back, -1, 1); bike.turnK = bike.tip;
+      const fa = Math.atan2(bike.vy, Math.max(1, bike.v));
+      // rider lean + throttle/brake gyro, a gentle pull toward the flight path, and damping
+      const acc = inp.lean * 9.5 + inp.thr * 1.0 - inp.brk * 2.5 + (fa - bike.pitch) * 2.2 - bike.pr * 1.8;
+      bike.pr += acc * h; bike.pitch = clamp(bike.pitch + bike.pr * h, -1.5, 1.5);
+      const hC = heightAt(bike.x, bike.z);
+      bike.peak = Math.max(bike.peak, bike.y - hC);
+      const sp = Math.sin(bike.pitch) * WB;
+      const hF = heightAt(bike.x + f[0] * WB, bike.z + f[1] * WB), hB = heightAt(bike.x - f[0] * WB, bike.z - f[1] * WB);
+      const wheelsDown = bike.airT > 0.08 && (bike.y + sp <= hF || bike.y - sp <= hB);
+      if (bike.y <= hC || wheelsDown) land(f);
+    }
+    // excavator in the way
+    const dx = bike.x - ex.x, dz = bike.z - ex.z, d = Math.hypot(dx, dz);
+    if (d < 2.6 && bike.y < ex.g.position.y + 2.5) {
+      if (Math.abs(bike.v) > 7) crash('Hit the excavator!');
+      else { bike.x = ex.x + dx / d * 2.6; bike.z = ex.z + dz / d * 2.6; bike.v *= 0.5; }
+    }
+    const lim = HW - 2.5;
+    if (Math.abs(bike.x) > lim || Math.abs(bike.z) > lim) { bike.x = clamp(bike.x, -lim, lim); bike.z = clamp(bike.z, -lim, lim); bike.v *= 0.9; }
+    bike.spin += bike.v * h / 0.34;
+  }
+  const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3(), vD = new THREE.Vector3(), vP = new THREE.Vector3(), Z1 = new THREE.Vector3(0, 0, 1);
+  function setBone(m, a, b) {
+    vD.subVectors(b, a); const L = Math.max(0.01, vD.length());
+    m.position.addVectors(a, b).multiplyScalar(0.5); m.scale.z = L; m.quaternion.setFromUnitVectors(Z1, vD.divideScalar(L));
+  }
+  // two-bone reach from a to c; the middle joint bends toward pole. Pulls c in if it is out of reach.
+  function reach(a, c, l1, l2, pole, mid) {
+    mid.subVectors(c, a); let d = mid.length();
+    if (d > (l1 + l2) * 0.995) { mid.multiplyScalar((l1 + l2) * 0.995 / d); c.copy(a).add(mid); d = (l1 + l2) * 0.995; }
+    mid.divideScalar(d);
+    const x = (l1 * l1 - l2 * l2 + d * d) / (2 * d), y = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+    pole.addScaledVector(mid, -pole.dot(mid)).normalize();
+    mid.multiplyScalar(x).add(a).addScaledVector(pole, y);
+  }
+  function poseLimbs(dt) {
+    bike.rider.updateMatrix(); bike.torso.updateMatrix(); bike.body.updateMatrixWorld(true);
+    const lean = -bike.roll, side = Math.sign(lean) || 1;
+    for (const q of bike.legs) {
+      q.thigh.visible = q.shin.visible = q.boot.visible = mode === 'bike';
+      // inside foot comes off the peg and skims the ground once the bike is well over
+      const want = !bike.air && !bike.crashed && side === q.sd && bike.v > 4 ? sstep(0.3, 0.55, Math.abs(lean)) : 0;
+      q.out += (want - q.out) * (1 - Math.exp(-(want > q.out ? 11 : 7) * dt));
+      vA.set(q.sd * 0.13, 0.0, 0.02).applyMatrix4(bike.rider.matrix);
+      const fx = 0.42, rel = Math.max(0, Math.abs(lean) - Math.max(0, -bike.bankA * side));
+      const gy = clamp((0.14 + fx * Math.sin(rel)) / Math.cos(rel), 0.14, 0.72); // boot height that clears the ground
+      vC.set(q.sd * lerp(0.2, fx, q.out), lerp(0.5, gy, q.out), lerp(0.08, 0.86, q.out));
+      vP.set(q.sd * (0.25 + q.out * 0.3), 0.7, 0.9);
+      reach(vA, vC, 0.48, 0.48, vP, vB);
+      setBone(q.thigh, vA, vB); setBone(q.shin, vB, vC);
+      q.boot.position.copy(vC); q.boot.position.y -= 0.03; q.boot.position.z += 0.06; q.boot.rotation.set(-0.75 * q.out, 0, 0);
+    }
+    for (const q of bike.arms) {
+      q.up.visible = q.fore.visible = mode === 'bike';
+      vA.set(q.sd * 0.22, 0.5, 0.02).applyMatrix4(bike.torso.matrix).applyMatrix4(bike.rider.matrix);
+      bike.grips[q.sd > 0 ? 0 : 1].getWorldPosition(vC); bike.body.worldToLocal(vC);
+      vP.set(q.sd, 0.45, -0.2);
+      reach(vA, vC, 0.38, 0.38, vP, vB);
+      setBone(q.up, vA, vB); setBone(q.fore, vB, vC);
+    }
+  }
+  function poseBike(dt) {
+    const g = bike.g;
+    bike.comp = Math.max(0, bike.comp - dt * 3);
+    const leanT = bike.lean;
+    bike.rider.rotation.x = lerp(bike.rider.rotation.x, 0.15 - leanT * 0.4 + (bike.air ? 0 : 0.1) + bike.stand * 0.3, 1 - Math.exp(-10 * dt));
+    // body english: in a flat corner the rider pushes the bike down and stays more upright over the tires;
+    // on a berm the bank holds the bike, so the rider leans with it
+    const flatLean = bike.air || bike.crashed ? 0 : clamp(-bike.roll + bike.bankA, -0.9, 0.9);
+    bike.hang = lerp(bike.hang, flatLean, 1 - Math.exp(-9 * dt));
+    bike.rider.rotation.z = bike.hang * 0.5;
+    bike.rider.position.x = -bike.hang * 0.14; // seat on the outside edge
+    bike.rider.position.z = lerp(bike.rider.position.z, -0.2 - leanT * 0.18 + Math.abs(bike.hang) * 0.22 - bike.stand * 0.1, 1 - Math.exp(-10 * dt));
+    // stands on the pegs on the straights and in the air, sits down as the bike drops into the corner
+    const up = !bike.crashed && (bike.air || Math.abs(bike.v) > 5) ? 1 - sstep(0.3, 0.6, Math.abs(bike.roll)) : 0;
+    bike.stand = lerp(bike.stand, up, 1 - Math.exp(-(up < bike.stand ? 9 : 5) * dt));
+    bike.rider.position.y = 0.98 + bike.stand * 0.2;
+    bike.head.rotation.set(-bike.stand * 0.3, clamp(bike.turnK, -1, 1) * 0.3 * (bike.air ? 0 : 1), (bike.crashed ? 0 : clamp(-bike.roll, -0.9, 0.9) - bike.hang * 0.5) * 0.7); // eyes level, looking through the turn
+    for (const t of bike.front) t.rotation.y = mode === 'bike' ? bike.bars : 0.25;
+    poseLimbs(dt);
+    bike.body.position.y = -bike.comp * 0.16;
+    for (const w of bike.wheels) w.rotation.x = bike.spin;
+    g.rotation.order = 'YXZ';
+    if (bike.crashed) {
+      const t = 1 - clamp((bike.crashT - 1.3) / 0.4, 0, 1);
+      g.position.set(bike.x, bike.y, bike.z);
+      g.rotation.set(-bike.pitch * (1 - t), bike.yaw, bike.crashDir * 1.45 * t);
+      return;
+    }
+    const parked = mode !== 'bike';
+    g.position.set(bike.x, bike.y + ruts.sink, bike.z);
+    g.rotation.set(-bike.pitch, bike.yaw, parked ? 0.14 : bike.roll);
+    bike.rider.visible = !parked;
+  }
+
+  // ================= Excavator =================
+  function exStep(inp, dt, active) {
+    const tI = active ? inp : { fwd: 0, turn: 0, swing: 0, reach: 0, action: false, smooth: false };
+    const target = tI.fwd * 3.2;
+    ex.speed += clamp(target - ex.speed, -6 * dt, 6 * dt);
+    ex.yaw += tI.turn * 1.1 * dt * (ex.speed < -0.1 ? -1 : 1);
+    ex.x += Math.sin(ex.yaw) * ex.speed * dt; ex.z += Math.cos(ex.yaw) * ex.speed * dt;
+    const lim = HW - 3; ex.x = clamp(ex.x, -lim, lim); ex.z = clamp(ex.z, -lim, lim);
+    const dx = ex.x - bike.x, dz = ex.z - bike.z, d = Math.hypot(dx, dz);
+    if (d < 2.6 && d > 0.001) { ex.x = bike.x + dx / d * 2.6; ex.z = bike.z + dz / d * 2.6; }
+    let hyd = 0;
+    if (active) {
+      ex.swing += tI.swing * 1.6 * dt;
+      ex.reach = clamp(ex.reach + tI.reach * 2.2 * dt, 3.4, 6.4);
+      hyd = Math.max(Math.abs(tI.swing), Math.abs(tI.reach) * 0.6);
+    }
+    ex.swingG.rotation.y = ex.swing;
+    ex.stickG.rotation.x = 1.2 - (ex.reach - 4.8) * 0.42;
+    const a = ex.yaw + ex.swing, px = ex.x + Math.sin(a) * ex.reach, pz = ex.z + Math.cos(a) * ex.reach;
+    if (ex.anim >= 0) {
+      const prev = ex.anim; ex.anim += dt / 0.8; hyd = 0.8;
+      if (prev < 0.5 && ex.anim >= 0.5) {
+        if (ex.bucket <= 0) {
+          const got = scoop(px, pz, 1.7, 2.6);
+          if (got > 0.05) { ex.bucket = got; sfx.crunch(); }
+          else toast('Nothing to scoop there. Swing the bucket over dirt: the pile, a jump or a berm.', 2.4);
+        } else { deposit(px, pz, ex.bucket, 1.5); ex.bucket = 0; sfx.crunch(); }
+      }
+      if (ex.anim >= 1) ex.anim = -1;
+    } else if (active && tI.action) ex.anim = 0;
+    let smoothing = false;
+    if (active && tI.smooth && ex.anim < 0) { smooth(px, pz, 1.8); smoothing = true; hyd = 0.5; }
+    const t = ex.anim >= 0 ? Math.sin(Math.PI * ex.anim) : smoothing ? 1 : 0;
+    ex.boomG.rotation.x = lerp(ex.boomG.rotation.x, lerp(-0.45, 0.12, t), smoothing ? 0.3 : 1);
+    ex.load.visible = ex.bucket > 0;
+    // pose on the ground
+    const f = [Math.sin(ex.yaw), Math.cos(ex.yaw)], l = [f[1], -f[0]];
+    const hf = heightAt(ex.x + f[0] * 1.8, ex.z + f[1] * 1.8), hb = heightAt(ex.x - f[0] * 1.8, ex.z - f[1] * 1.8);
+    const hl = heightAt(ex.x + l[0] * 1.3, ex.z + l[1] * 1.3), hr = heightAt(ex.x - l[0] * 1.3, ex.z - l[1] * 1.3);
+    const k = 1 - Math.exp(-8 * dt);
+    ex.pitch = lerp(ex.pitch, -Math.atan2(hf - hb, 3.6), k); ex.roll = lerp(ex.roll, Math.atan2(hl - hr, 2.6), k);
+    ex.g.position.set(ex.x, Math.max(heightAt(ex.x, ex.z), (hf + hb + hl + hr) / 4), ex.z);
+    ex.g.rotation.order = 'YXZ'; ex.g.rotation.set(ex.pitch, ex.yaw, ex.roll);
+    aim.visible = active;
+    aim.position.set(px, heightAt(px, pz) + 0.08, pz);
+    aim.material.color.setHex(ex.bucket > 0 ? 0xff5a1f : 0xffd21f);
+    return hyd;
+  }
+
+  // ================= Mode switching =================
+  function nearest() {
+    const db = Math.hypot(bike.x - walker.x, bike.z - walker.z), de = Math.hypot(ex.x - walker.x, ex.z - walker.z);
+    if (db < 2.8 && db <= de) return 'bike';
+    if (de < 4.2) return 'ex';
+    return null;
+  }
+  function hop() {
+    if (mode === 'bike') {
+      if (Math.abs(bike.v) > 3 || bike.air || bike.crashed) { hint('slow', 'Slow down to hop off.', 1.4); return; }
+      const f = bfwd();
+      walker.x = bike.x + f[1] * 1.1; walker.z = bike.z - f[0] * 1.1; walker.yaw = bike.yaw;
+      bike.v = 0; mode = 'foot'; sfx.door();
+      if (race.lapOn) { race.lapOn = false; race.next = 0; }
+      if (race.phase === 'gate') { race.phase = 'free'; gate.up = false; }
+      viewH = 26;
+      hint('walk', 'The excavator is parked in the infield by the dirt pile. Walk over and press X to hop in.', 4);
+    } else if (mode === 'ex') {
+      const a = ex.yaw - Math.PI / 2;
+      walker.x = ex.x + Math.sin(a) * 2.8; walker.z = ex.z + Math.cos(a) * 2.8;
+      mode = 'foot'; sfx.door();
+    } else {
+      const n = nearest();
+      if (n === 'bike') {
+        mode = 'bike'; camYaw = bike.yaw; bike.pitch = bike.gp || 0; bike.v = 0; bike.vy = 0; bike.y = heightAt(bike.x, bike.z); sfx.door();
+        race.prevS = trackInfo(bike.x, bike.z).s;
+        if (!race.lapOn) toast('Out lap. Cross the finish line to start the clock.', 2.6);
+      } else if (n === 'ex') {
+        mode = 'ex'; sfx.door();
+        hint('ex', 'Space scoops, Space again dumps. Hold R to smooth and pack a lip. The ring shows where the bucket bites.', 4.5);
+      }
+    }
+  }
+
+  // ================= Step =================
+  const snd = { hyd: 0 };
+  function step(dt, inp) {
+    simTime += dt;
+    if (inp.hop) hop();
+    if (inp.gate) { toGate(); toast('Back at the gate.', 1.4); }
+    // gate countdown
+    if (race.phase === 'gate' && mode === 'bike') {
+      const before = race.count;
+      race.count -= dt;
+      for (const m of [3, 2, 1]) if (before > m && race.count <= m) { setText('count', String(m)); $('count').hidden = false; $('count').className = 'count'; sfx.beep(false); }
+      if (race.count <= 0) { dropGate(); setText('count', 'GO'); $('count').className = 'count go'; sfx.beep(true); race.goT = 0.8; }
+    }
+    if (race.goT > 0) { race.goT -= dt; if (race.goT <= 0) $('count').hidden = true; }
+    gate.drop = gate.up ? Math.max(0, gate.drop - dt * 3) : Math.min(1, gate.drop + dt * 5);
+    for (const p of gate.plates) p.rotation.x = gate.drop * 1.45;
+
+    engineTick(inp, dt);
+    if (mode === 'bike') {
+      if (inp.reset && !bike.crashed) { respawn(); toast('Back on the track.', 1.2); }
+      bike.lean = lerp(bike.lean, inp.lean, 1 - Math.exp(-10 * dt));
+      const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+      if (ruts.on) feelRut();
+      for (let i = 0; i < n; i++) bikeStep(inp, h);
+      rideRuts(inp);
+      const sink = !ruts.on || bike.air || bike.crashed ? 0 : (rutAt(bike.x + Math.sin(bike.yaw) * WB, bike.z + Math.cos(bike.yaw) * WB) + rutAt(bike.x - Math.sin(bike.yaw) * WB, bike.z - Math.cos(bike.yaw) * WB)) / 2;
+      ruts.sink = lerp(ruts.sink, sink, 1 - Math.exp(-18 * dt));
+      if (bike.crashed) { bike.crashT -= dt; if (bike.crashT <= 0) respawn(); }
+      else trackLap(trackInfo(bike.x, bike.z));
+    }
+    snd.hyd = exStep(inp, dt, mode === 'ex');
+    poseBike(dt); roostTick(dt, inp);
+
+    walker.g.visible = mode === 'foot';
+    if (mode === 'foot') {
+      const f = [-Math.sin(az), -Math.cos(az)], right = [-f[1], f[0]];
+      let mx = f[0] * inp.fwd - right[0] * inp.turn, mz = f[1] * inp.fwd - right[1] * inp.turn;
+      const m = Math.hypot(mx, mz);
+      if (m > 0.05) {
+        mx /= Math.max(1, m); mz /= Math.max(1, m);
+        walker.x += mx * 7.5 * dt; walker.z += mz * 7.5 * dt; walker.yaw = Math.atan2(mx, mz); walker.walk += dt * 11;
+      }
+      const lim = HW - 2; walker.x = clamp(walker.x, -lim, lim); walker.z = clamp(walker.z, -lim, lim);
+      for (const o of [ex]) { const dx = walker.x - o.x, dz = walker.z - o.z, d = Math.hypot(dx, dz); if (d < 2.2 && d > 0.001) { walker.x = o.x + dx / d * 2.2; walker.z = o.z + dz / d * 2.2; } }
+      walker.g.position.set(walker.x, heightAt(walker.x, walker.z), walker.z);
+      walker.g.rotation.y = walker.yaw;
+      walker.legs[0].rotation.x = Math.sin(walker.walk) * 0.55 * Math.min(1, m); walker.legs[1].rotation.x = -walker.legs[0].rotation.x;
+      const nv = nearest(), pr = $('prompt');
+      if (nv) { pr.hidden = false; setText('prompt', nv === 'bike' ? 'X / Y   Ride the bike' : 'X / Y   Hop in the excavator'); } else pr.hidden = true;
+    } else $('prompt').hidden = true;
+    az += inp.cam * 1.6 * dt;
+
+    // HUD
+    setMode(mode);
+    if (mode === 'bike') setGauge(bike.air ? `Airborne · ${bike.airT.toFixed(1)} s` : 'Speed', `${Math.round(Math.abs(bike.v) * 2.237)} mph`, Math.abs(bike.v) / VMAX);
+    else if (mode === 'ex') setGauge('Bucket', ex.bucket > 0 ? `${(ex.bucket * 1.308).toFixed(1)} yd³` : 'Empty', ex.bucket / 2.6, 'sand');
+    else setGauge('Nearest ride', nearest() === 'bike' ? 'Bike' : nearest() === 'ex' ? 'Excavator' : '–', 0);
+    const lt = race.lapOn ? simTime - race.lapStart : 0;
+    setText('lapTime', fmt(race.lapOn ? lt : 0)); $('lapTime').className = 'laptime' + (race.lapOn ? '' : ' idle');
+    setText('lapNo', race.phase === 'gate' ? 'Practice · gate start' : race.lapOn ? `Lap ${race.lap}` : 'Out lap');
+    setText('lastLap', fmt(race.last)); setText('bestLap', fmt(race.best));
+    $('bestLap').className = race.best != null && race.last === race.best ? 'pb' : '';
+    let st;
+    if (mode === 'ex') st = 'Building. The clock waits until you ride back across the finish line.';
+    else if (mode === 'foot') st = 'On foot. Timing is paused.';
+    else if (race.phase === 'gate') st = 'Hold the throttle. Go when the gate drops.';
+    else if (!race.lapOn) st = 'Out lap. Cross the finish line to start the clock.';
+    else st = `Next: ${['finish line', 'the whoops', 'turn 3 berm', 'the corner before the finish table'][race.next]}.`;
+    setText('status', st);
+    updateTouchUI();
+
+    sfx.update({
+      type: mode === 'bike' ? 'bike' : mode === 'ex' ? 'ex' : null, on: engine.on,
+      rpm: mode === 'bike' ? clamp(Math.abs(bike.v) / VMAX * 0.8 + inp.thr * (bike.air || (race.phase === 'gate' && gate.up) ? 0.55 : 0.2), 0, 1) : Math.abs(ex.speed) / 3.2,
+      thr: mode === 'bike' ? inp.thr : 0, hyd: snd.hyd, dirt: mode === 'bike' && !bike.air ? (bike.dirt || 0) : 0
+    });
+  }
+
+  // engine shuts off after sitting still a few seconds; throttle fires it back up
+  const engine = { on: true, idleT: 0 };
+  function engineTick(inp, dt) {
+    if (mode !== 'bike') { engine.on = false; engine.idleT = 0; return; }
+    const still = Math.abs(bike.v) < 0.3 && !bike.air && inp.thr < 0.05;
+    if (!engine.on) { if (inp.thr > 0.05) { engine.on = true; engine.idleT = 0; sfx.kick(); } return; }
+    engine.idleT = still ? engine.idleT + dt : 0;
+    if (engine.idleT > 3) { engine.on = false; hint('engine', 'Engine off. Twist the throttle to start it.', 2); }
+  }
+
+  // ================= Camera + minimap =================
+  function updateCamera(dt) {
+    const bikeCam = mode === 'bike';
+    let cam;
+    if (bikeCam) {
+      cam = chase;
+      const target = bike.crashed ? camYaw : bike.yaw;
+      camYaw += wrapA(target - camYaw) * (1 - Math.exp(-4 * dt));
+      const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+      camY = lerp(camY, bike.y, 1 - Math.exp(-(bike.air ? 3 : 8) * dt));
+      let px = bike.x - fx * 6.4, pz = bike.z - fz * 6.4, py = camY + 2.7;
+      py = Math.max(py, heightAt(px, pz) + 1.2);
+      chase.position.set(px, py, pz);
+      chase.lookAt(bike.x + fx * 3, camY + 1.0, bike.z + fz * 3);
+      chase.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight); chase.updateProjectionMatrix();
+      camT.set(bike.x, bike.y, bike.z);
+      scene.fog = fog; scene.background = SKY;
+    } else {
+      cam = iso;
+      const t = mode === 'ex' ? ex.g.position : walker.g.position;
+      camT.lerp(t, 1 - Math.exp(-5 * dt));
+      const d = 50;
+      iso.position.set(camT.x + Math.sin(az) * d, camT.y + d * 1.05, camT.z + Math.cos(az) * d);
+      iso.lookAt(camT);
+      const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+      iso.left = -viewH * aspect / 2; iso.right = viewH * aspect / 2; iso.top = viewH / 2; iso.bottom = -viewH / 2;
+      iso.updateProjectionMatrix();
+      scene.fog = null; scene.background = FIELD;
+    }
+    sun.position.copy(camT).addScaledVector(SUN, 60);
+    sun.target.position.copy(camT);
+    placePatch(bikeCam ? bike.x + Math.sin(camYaw) * PATCH * 0.3 : camT.x, bikeCam ? bike.z + Math.cos(camYaw) * PATCH * 0.3 : camT.z);
+    sky.visible = bikeCam; sky.position.copy(cam.position);
+    return cam;
+  }
+  const mini = $('mini'), mctx = mini.getContext('2d');
+  const trackImg = document.createElement('canvas'); trackImg.width = trackImg.height = 150;
+  (() => {
+    const c = trackImg.getContext('2d'), S = 150 / (N * CS);
+    c.setTransform(S, 0, 0, S, 75, 75);
+    c.lineCap = c.lineJoin = 'round';
+    c.strokeStyle = '#8a5a36'; c.lineWidth = 8;
+    c.beginPath(); for (let k = 0; k <= M; k++) { const kk = k % M; k ? c.lineTo(TX[kk], TZ[kk]) : c.moveTo(TX[kk], TZ[kk]); } c.stroke();
+    c.strokeStyle = '#c28a5a'; c.lineWidth = 2.5;
+    for (const j of JUMPS) { c.beginPath(); for (let s = j.s0; s <= j.s0 + j.len; s += 1) { const p = trackPose(s); s === j.s0 ? c.moveTo(p.x, p.z) : c.lineTo(p.x, p.z); } c.stroke(); }
+    const g = trackPose(FINISH_S); c.fillStyle = '#f4efe6'; c.fillRect(g.x - 1.5, g.z - 4, 3, 8);
+    c.fillStyle = '#d8b07c'; c.beginPath(); c.arc(PILE.x, PILE.z, PILE.r, 0, 7); c.fill();
+  })();
+  function drawMini() {
+    if (getComputedStyle(mini).display === 'none') return;
+    const W = mini.width, S = W / (N * CS);
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.fillStyle = '#3d5226'; mctx.fillRect(0, 0, W, W);
+    mctx.drawImage(trackImg, 0, 0);
+    mctx.setTransform(S, 0, 0, S, W / 2, W / 2);
+    mctx.fillStyle = '#f2b705'; mctx.save(); mctx.translate(ex.x, ex.z); mctx.rotate(-ex.yaw); mctx.fillRect(-1.6, -2.2, 3.2, 4.4); mctx.restore();
+    if (mode === 'foot') { mctx.fillStyle = '#1f5fb0'; mctx.beginPath(); mctx.arc(walker.x, walker.z, 1.8, 0, 7); mctx.fill(); }
+    const hx = Math.sin(bike.yaw), hz = Math.cos(bike.yaw), p = bike;
+    mctx.fillStyle = '#ff5a1f'; mctx.strokeStyle = '#15130f'; mctx.lineWidth = 0.8;
+    mctx.beginPath(); mctx.moveTo(p.x + hx * 4.5, p.z + hz * 4.5); mctx.lineTo(p.x - hx * 2.5 + hz * 2.8, p.z - hz * 2.5 - hx * 2.8); mctx.lineTo(p.x - hx * 2.5 - hz * 2.8, p.z - hz * 2.5 + hx * 2.8); mctx.closePath(); mctx.fill(); mctx.stroke();
+  }
+  function resize() { renderer.setSize(canvas.clientWidth, canvas.clientHeight, false); }
+  addEventListener('resize', resize);
+
+  // ================= Save =================
+  const SAVE_KEY = 'moto-track-builder-ruts-v1';
+  function b64(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+  function unb64(str) { const s = atob(str), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function readSave() { try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  function writeSave(d) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(d)); } catch (e) { } }
+  function save() {
+    if (!edited && race.best == null) return;
+    const d = readSave() || {};
+    d.v = 1; d.best = race.best;
+    if (edited || d.sand) { d.sand = b64(new Uint8Array(sand.buffer)); d.packed = b64(packed); d.ex = [ex.x, ex.z, ex.yaw, ex.swing]; }
+    writeSave(d);
+  }
+  function storeBest() { const d = readSave() || { v: 1 }; d.best = race.best; writeSave(d); }
+  function applySave(d) {
+    try {
+      if (d.best != null) race.best = d.best;
+      if (d.sand) {
+        const s = unb64(d.sand), p = unb64(d.packed);
+        if (s.length !== sand.byteLength || p.length !== packed.length) return;
+        sand.set(new Float32Array(s.buffer)); packed.set(p);
+        if (d.ex) { [ex.x, ex.z, ex.yaw, ex.swing] = d.ex; }
+        edited = true;
+      }
+    } catch (e) { }
+  }
+
+  // ================= Boot =================
+  function begin() {
+    if (started) return;
+    started = true; $('intro').hidden = true; canvas.focus(); sfx.init();
+    toGate();
+  }
+  $('start').addEventListener('click', begin);
+  $('gateBtn').addEventListener('click', () => { if (!started) return; toGate(); canvas.focus(); });
+  function setRuts(on) { ruts.on = on; U.rutOn.value = on ? 1 : 0; ruts.sink = 0; setText('rutBtn', 'Ruts: ' + (on ? 'on' : 'off')); toast(on ? 'Ruts on.' : 'Ruts off: smooth dirt, same bike.', 1.8); canvas.focus(); }
+  $('rutBtn').addEventListener('click', () => setRuts(!ruts.on));
+  $('groomBtn').addEventListener('click', () => { wearTrack(0); toast('Fresh dirt. Cut your own lines.', 2); canvas.focus(); });
+  let resetArm = 0;
+  $('resetTrack').addEventListener('click', () => {
+    const b = $('resetTrack');
+    if (performance.now() < resetArm) {
+      initTerrain(); wearTrack(12); markAll(); edited = false;
+      Object.assign(ex, { x: -1.5, z: 20, yaw: Math.PI / 2, swing: 0, reach: 5, bucket: 0, anim: -1 });
+      const d = readSave(); if (d) { delete d.sand; delete d.packed; delete d.ex; writeSave(d); }
+      if (mode === 'bike') respawn();
+      toast('Track reset to the original layout.', 2);
+      b.textContent = 'Reset track'; b.classList.remove('warn'); resetArm = 0; canvas.focus();
+    } else {
+      resetArm = performance.now() + 3000; b.textContent = 'Tap again to reset'; b.classList.add('warn');
+      setTimeout(() => { if (performance.now() >= resetArm) { b.textContent = 'Reset track'; b.classList.remove('warn'); } }, 3100);
+    }
+  });
+  addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  addEventListener('pagehide', save);
+
+  let last = performance.now(), saveT = 10;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const inp = readInput();
+    if (!started && inp.start) begin();
+    if (started) step(dt, inp);
+    else poseBike(dt);
+    updateChunks();
+    if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) $('toast').hidden = true; }
+    if (started) { saveT -= dt; if (saveT <= 0) { saveT = 10; if (edited) save(); } }
+    const cam = updateCamera(dt);
+    drawMini();
+    renderer.render(scene, cam);
+    requestAnimationFrame(frame);
+  }
+
+  initTerrain(); wearTrack(12);
+  const saved = readSave();
+  if (saved && saved.v === 1) applySave(saved);
+  buildStatics();
+  toGate();
+  race.phase = 'gate';
+  exStep({}, 0.016, false);
+  markAll(); updateChunks(); resize();
+  setMode('bike'); setGauge('Speed', '0 mph', 0);
+  if (race.best != null) setText('bestLap', fmt(race.best));
+  camY = bike.y;
+  window.__mtb = { bike, ex, walker, race, trackInfo, trackPose, JUMPS, BERMS, TL, step: (dt, i) => step(dt, i), setForced: f => { forced = f; }, begin, get mode() { return mode; }, set mode(m) { mode = m; }, heightAt, sand, ruts, rutH, rutAt, wearTrack, setRuts, renderer };
+  requestAnimationFrame(frame);
+})();
+</script>
