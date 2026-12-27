@@ -68,6 +68,22 @@
   .count{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:800;font-size:clamp(70px,14vw,140px);line-height:1;color:var(--plate);text-shadow:0 4px 0 #15130f,0 0 24px rgba(0,0,0,.5);pointer-events:none}
   .count.go{color:var(--good)}
   .minimap{position:absolute;right:16px;bottom:16px;width:150px;height:150px;border-radius:6px;border:2px solid #15130f;box-shadow:0 0 0 1px var(--line);background:#3d5226;pointer-events:none}
+  .place{display:flex;align-items:center;gap:10px}
+  .place[hidden]{display:none}
+  .place b{font-family:var(--display);font-weight:800;font-size:44px;line-height:.9;color:var(--plate)}
+  .place span{font-size:12.5px;color:var(--muted);line-height:1.3}
+  .touch .card h1{font-size:34px}.touch .card-body{padding:12px 16px 16px;gap:9px}.touch .place b{font-size:26px}.touch .place span{font-size:11px}
+  .results{position:absolute;left:50%;top:18%;transform:translateX(-50%);width:min(340px,calc(100% - 32px));background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px 18px 16px;pointer-events:auto;z-index:3}
+  .results h2{margin:0 0 8px;font-family:var(--display);font-weight:800;font-size:40px;line-height:1;text-transform:uppercase;color:var(--plate)}
+  .results ol{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:5px}
+  .results li{display:grid;grid-template-columns:18px 8px 1fr auto;gap:8px;align-items:center;font-size:14.5px;color:#dcd3c5}
+  .results li i{height:16px;border-radius:2px}.results li em{font-style:normal;font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+  .results li.me{color:var(--plate);font-weight:700}
+  .touch .results{top:6px;left:44%;width:min(290px,38vw);padding:8px 12px 10px}.touch .results .big{font-size:17px;padding:6px 12px}.touch .results .ghost{font-size:14px;padding:5px 10px}.touch .results h2{font-size:26px;margin-bottom:4px}.touch .results li{font-size:13px}
+  .who{display:flex;gap:8px;flex-wrap:wrap}
+  .who button{font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:.03em;border-radius:3px;border:2px solid transparent;padding:6px 14px;cursor:pointer;opacity:.5}
+  .who button[aria-pressed=true]{opacity:1;border-color:#fff}
+  #pickJJ{background:#2cc6f5;color:#d1006c}#pickJosh{background:#ff5a1f;color:#14233f}
   .overlay{position:absolute;inset:0;display:grid;place-items:center;padding-inline:16px;background:rgba(15,13,10,.5)}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:4px;width:min(600px,100%);overflow:hidden;max-height:calc(100% - 32px);overflow-y:auto}
   .card::before{content:"";display:block;height:12px;background:repeating-conic-gradient(#f4efe6 0 25%, #15130f 0 50%) 0 0/12px 12px}
@@ -123,7 +139,7 @@
     <div class="hud-top">
       <section class="panel rig">
         <div class="panel-body">
-          <div class="eyebrow" id="rigEyebrow">#27 · Rider</div>
+          <div class="eyebrow" id="rigEyebrow"></div>
           <h2 id="rigName">On the bike</h2>
           <ul class="keys" id="rigKeys"></ul>
           <div class="gauge" id="rigGauge">
@@ -135,6 +151,7 @@
       <section class="panel timing">
         <div class="panel-body">
           <div class="eyebrow" id="lapNo">Practice · gate start</div>
+          <div class="place" id="place" hidden></div>
           <div class="laptime idle" id="lapTime">0:00.00</div>
           <div class="splits">
             <span>Last lap</span><b id="lastLap">–</b>
@@ -148,7 +165,7 @@
             <button class="btn" id="rutBtn" type="button">Ruts: on</button>
             <button class="btn" id="groomBtn" type="button">Groom</button>
           </div>
-          <div style="margin-top:6px;font-size:11px;opacity:.7">Build 6 · runs from a downloaded file too</div>
+          <div style="margin-top:6px;font-size:11px;opacity:.7">Build 7 · racing, #69 and #27</div>
         </div>
       </section>
     </div>
@@ -165,20 +182,27 @@
     <button class="tb" id="tbAct" type="button" hidden>Reset</button>
   </div>
 
+  <div class="results" id="results" hidden>
+    <h2 id="resTitle"></h2><ol id="resList"></ol>
+    <div class="row"><button class="big" id="again" type="button">Race again</button><button class="ghost" id="keep" type="button">Keep riding</button></div>
+  </div>
+
   <div class="overlay" id="intro">
     <div class="card"><div class="card-body">
-      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 6</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
+      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 7</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
       <h1>Moto Track <em>Builder</em></h1>
-      <p>The dirt ruts up as you ride: every lap cuts your line deeper, and the rut walls hold you through the corner. The track is mostly built: a start gate, tabletops, a double, berms and a whoop section. The excavator is parked in the infield with a pile of fresh dirt. Hop off, reshape the jumps, then ride what you built. Land with the bike matched to the downslope and you keep your speed. <b>Whip it:</b> hold the stick over in the air and let go before you land. <b>Scrub:</b> lean forward and steer as you leave the lip to stay low. <b>Preload:</b> lean forward up the face, then snap back at the lip for more height. <b>Backflip:</b> preload, keep holding back, then let go as you come around. <b>Full gas lifts the front</b>; lean back too long and it loops out, lean forward to keep it down. Steer into a corner and watch the bars: the rider countersteers, a quick push the wrong way that drops the bike into its lean.</p>
+      <div class="row">
+        <div class="who" role="group" aria-label="Pick your rider"><button id="pickJJ" type="button">#69 JJ</button><button id="pickJosh" type="button">#27 JOSH</button></div>
+        <button class="big" id="start" type="button">Race</button>
+        <button class="ghost" id="solo" type="button">Practice alone</button>
+      </div>
+      <p>The dirt ruts up as you ride: every lap cuts your line deeper, and the rut walls hold you through the corner. The track is mostly built: a start gate, tabletops, a double, berms and a whoop section. <b>Race three laps</b> against riders on the same dirt you are: dig a new jump and they have to ride it too. The excavator is parked in the infield with a pile of fresh dirt. Hop off, reshape the jumps, then ride what you built. Land with the bike matched to the downslope and you keep your speed. <b>Whip it:</b> hold the stick over in the air and let go before you land. <b>Scrub:</b> lean forward and steer as you leave the lip to stay low. <b>Preload:</b> lean forward up the face, then snap back at the lip for more height. <b>Backflip:</b> preload, keep holding back, then let go as you come around. <b>Full gas lifts the front</b>; lean back too long and it loops out, lean forward to keep it down. Steer into a corner and watch the bars: the rider countersteers, a quick push the wrong way that drops the bike into its lean.</p>
       <div class="ctl">
         <div><b>Bike</b><span>W throttle · S brake · A/D steer · ↑/↓ lean forward and back · R back on track · X hop off</span></div>
         <div><b>Excavator</b><span>WASD tracks · Q/E swing · T/G reach · Space scoop, then dump · hold R to smooth · X hop out</span></div>
         <div><b>Controller</b><span>RT/LT throttle and brake · left stick steer and lean · A scoop · X smooth · Y hop · B reset</span></div>
       </div>
       <p class="small">On a phone: left thumb steers (push up for gas, down to brake), right thumb leans the rider. In the excavator the right thumb swings and reaches. Your track edits and best lap save in this browser; ruts start fresh each visit.</p>
-      <div class="row">
-        <button class="big" id="start" type="button">Ride</button>
-      </div>
     </div></div>
   </div>
 
@@ -716,16 +740,20 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     return { im, dust, p: Array.from({ length: n }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, s: 1, live: false })), i: 0, j: 0, acc: 0, dacc: 0 };
   })();
   const rM = new THREE.Matrix4(), rQ = new THREE.Quaternion(), rP = new THREE.Vector3(), rS = new THREE.Vector3();
-  function roostTick(dt, inp) {
+  function throwDirt(dt, inp, rate) {
     const dirt = trk[cellAt(bike.x, bike.z)] || Math.abs(sand[cellAt(bike.x, bike.z)]) > 0.05;
-    const go = mode === 'bike' && !bike.air && !bike.crashed && dirt && bike.v > 1.5 ? clamp(inp.thr * (1.15 - bike.v / VMAX) + Math.abs(bike.roll) * 0.7 * (0.3 + inp.thr) + bike.comp * 0.5, 0, 1.4) : 0;
+    const go = riding() && !bike.air && !bike.crashed && dirt && bike.v > 1.5 ? clamp(inp.thr * (1.15 - bike.v / VMAX) + Math.abs(bike.roll) * 0.7 * (0.3 + inp.thr) + bike.comp * 0.5, 0, 1.4) : 0;
     const f = bfwd(), l = [f[1], -f[0]], out = -Math.sign(bike.turnK) * Math.abs(bike.roll), rx = bike.x - f[0] * 0.95, rz = bike.z - f[1] * 0.95;
-    roost.acc += go * dt * (LOW ? 55 : 130); roost.dacc += go * dt * (LOW ? 8 : 16);
+    roost.acc += go * dt * rate * (LOW ? 55 : 130); roost.dacc += go * dt * rate * (LOW ? 8 : 16);
     while (roost.acc > 1) {
       roost.acc--; const p = roost.p[roost.i = (roost.i + 1) % roost.p.length], b = 2 + Math.random() * 5, o = out * (2 + Math.random() * 4) + (Math.random() - 0.5) * 1.6;
       Object.assign(p, { live: true, x: rx, y: bike.y + 0.08, z: rz, vx: f[0] * (bike.v * 0.35 - b) + l[0] * o, vy: 1.8 + Math.random() * 3.6, vz: f[1] * (bike.v * 0.35 - b) + l[1] * o, s: 0.4 + Math.random() ** 2 * 1.5 });
     }
     while (roost.dacc > 1) { roost.dacc--; const d = roost.dust[roost.j = (roost.j + 1) % roost.dust.length]; d.t = 0; d.life = 0.7 + Math.random() * 0.6; d.s.position.set(rx, bike.y + 0.2, rz); d.v.set(f[0] * bike.v * 0.25 + l[0] * out * 1.5, 0.5 + Math.random() * 0.5, f[1] * bike.v * 0.25 + l[1] * out * 1.5); }
+  }
+  function roostTick(dt, inp) {
+    throwDirt(dt, inp, 1);
+    for (const R of rivals) if (R.on && Math.hypot(R.x - ME.x, R.z - ME.z) < 40) asRider(R, () => throwDirt(dt, R.inp, 0.6));
     roost.p.forEach((p, i) => {
       if (p.live) { p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.vy < 0 && p.y < heightAt(p.x, p.z)) p.live = false; }
       const s = p.live ? p.s : 0; roost.im.setMatrixAt(i, rM.compose(rP.set(p.x, p.y, p.z), rQ.set(Math.sin(i + p.y * 3), Math.cos(i * 2 + p.x), 0.4, 1).normalize(), rS.set(s, s * 0.8, s)));
@@ -746,7 +774,6 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     m.rotation.z = Math.PI / 2; m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
   }
   const YEL = 0xf2b705, DARK = 0x242526, GLASS = 0x2f4450, ORANGE = 0xff5a1f, PLATE = 0xffd21f, TIRE = 0x1b1b1b;
-  const JERSEY = 0x1f5fb0;
 
   // ---- bike and rider, built from smooth curved parts. A kit collects parts and bakes them into one mesh per finish.
   const SEG = LOW ? 0.55 : 1, seg = n => Math.max(5, Math.round(n * SEG));
@@ -825,21 +852,31 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   // splashes of dried mud, heaviest toward the bottom of the picture
   function mud(c, w, h, n, seed) { const R = mulberry32(seed); for (let i = 0; i < n; i++) { const y = h * (1 - R() * R()), r = 0.6 + R() * R() * h * 0.022; c.fillStyle = `rgba(${70 + R() * 30 | 0},${48 + R() * 20 | 0},${30 + R() * 12 | 0},${0.35 + R() * 0.5})`; c.beginPath(); c.ellipse(R() * w, y, r, r * (0.6 + R()), R() * 3, 0, 7); c.fill(); } }
   const skin = (parent, geo, fin, map) => { const m = new THREE.Mesh(geo, finish(fin, map)); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
-  const NUM = '27', NAME = 'JJ', FONT = '"Saira Condensed", "Arial Narrow", Impact, sans-serif';
-  const NAVY = 0x14233f, WHITE = 0xe9e7e1, NEON = 0xd3e021, GOLD = 0xc98a1e, STEEL = 0xb9bdc2, BLACK = 0x161718, SOIL = 0x4a3524;
-  const ART = {
-    shroud: paint(256, 256, (c, w, h) => { c.fillStyle = '#ff5a1f'; c.fillRect(0, 0, w, h); poly(c, '#14233f', [[0, 150], [120, 118], [256, 96], [256, 170], [130, 190], [0, 256]]); poly(c, '#f2efe8', [[0, 138], [120, 106], [256, 86], [256, 96], [120, 118], [0, 150]]); poly(c, '#ffd21f', [[0, 256], [90, 215], [180, 190], [120, 226], [60, 256]]); mud(c, w, h, 130, 3); }),
-    plate: paint(256, 256, (c, w, h) => { c.fillStyle = '#ffd21f'; c.fillRect(0, 0, w, h); c.fillStyle = '#ff5a1f'; c.fillRect(0, 0, w, 26); c.fillStyle = '#15130f'; c.font = `800 190px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(NUM, w / 2, h / 2 + 22); mud(c, w, h, 70, 5); }),
+  const FONT = '"Saira Condensed", "Arial Narrow", Impact, sans-serif';
+  const WHITE = 0xe9e7e1, GOLD = 0xc98a1e, STEEL = 0xb9bdc2, BLACK = 0x161718, SOIL = 0x4a3524;
+  // Liveries. a = plastics and frame, b = second color, j = jersey, p = pants, boot, plate + plateNum = number plates, num = jersey number
+  const RIDERS = {
+    jj: { name: 'JJ', no: '69', a: 0x2cc6f5, b: 0xff1f8f, j: 0x7fdcfa, p: 0xf4f4f2, boot: 0xf4f4f2, lens: 0xff4fae, plate: 0xffffff, plateNum: 0xff1f8f, num: 0xff1f8f, edge: 0xffffff, trim: 0xffffff, lid: 0xffffff, bot: { top: 17.6, cor: 10.4, flair: 0.45 } },
+    josh: { name: 'JOSH', no: '27', a: 0xff5a1f, b: 0x14233f, j: 0x1f5fb0, p: 0xe9e7e1, boot: 0xd3e021, hub: 0xd8651f, lens: 0xff7a2a, plate: 0xffd21f, plateNum: 0x15130f, num: 0xf2efe8, edge: 0x14233f, trim: 0xffd21f, lid: 0xf2efe8, bot: { top: 17.6, cor: 10.4, flair: 0.45 } },
+    tank: { name: 'TANK', no: '101', a: 0xd3202a, b: 0x18191c, j: 0xc81e28, p: 0x25272b, boot: 0xe9e7e1, lens: 0xffc23a, plate: 0xffffff, plateNum: 0x15130f, num: 0xffffff, edge: 0x18191c, trim: 0xffffff, lid: 0x222327, bot: { top: 17.2, cor: 9.7, flair: 0.1 } },
+    rooster: { name: 'ROOSTER', no: '44', a: 0x2fae48, b: 0x14301c, j: 0x37b552, p: 0xf0efe8, boot: 0x1d1f20, lens: 0x9be86a, plate: 0x15130f, plateNum: 0xffffff, num: 0xffffff, edge: 0x14301c, trim: 0xf6e84a, lid: 0xf2efe8, bot: { top: 16.6, cor: 10.0, flair: 0.7 } },
+    dusty: { name: 'DUSTY', no: '12', a: 0xf2c012, b: 0x3a2a78, j: 0x5b3fc4, p: 0xf0efe8, boot: 0xf2c012, lens: 0xb48cff, plate: 0xffffff, plateNum: 0x3a2a78, num: 0xf2c012, edge: 0x241a50, trim: 0xffffff, lid: 0xf2c012, bot: { top: 16.0, cor: 9.3, flair: 0.3 } }
+  };
+  const css = c => '#' + c.toString(16).padStart(6, '0');
+  let LIV = RIDERS.jj; // the livery that makeBike, makeRider and friends build with
+  const artOf = L => L.art || (L.art = {
+    shroud: paint(256, 256, (c, w, h) => { c.fillStyle = css(L.a); c.fillRect(0, 0, w, h); poly(c, css(L.b), [[0, 150], [120, 118], [256, 96], [256, 170], [130, 190], [0, 256]]); poly(c, '#f2efe8', [[0, 138], [120, 106], [256, 86], [256, 96], [120, 118], [0, 150]]); poly(c, css(L.trim), [[0, 256], [90, 215], [180, 190], [120, 226], [60, 256]]); mud(c, w, h, 130, 3); }),
+    plate: paint(256, 256, (c, w, h) => { c.fillStyle = css(L.plate); c.fillRect(0, 0, w, h); c.fillStyle = css(L.a); c.fillRect(0, 0, w, 26); c.fillStyle = css(L.plateNum); c.font = `800 190px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(L.no, w / 2, h / 2 + 22, w * 0.92); mud(c, w, h, 70, 5); }),
     jersey: paint(1024, 512, (c, w, h) => {
-      c.fillStyle = '#1f5fb0'; c.fillRect(0, 0, w, h);
-      for (const x of [0, 512, 1024]) { poly(c, '#14233f', [[x - 256, 512], [x - 256, 300], [x, 400], [x + 256, 300], [x + 256, 512]]); poly(c, '#ff5a1f', [[x - 256, 300], [x - 256, 262], [x, 362], [x + 256, 262], [x + 256, 300], [x, 400]]); }
+      c.fillStyle = css(L.j); c.fillRect(0, 0, w, h);
+      for (const x of [0, 512, 1024]) { poly(c, css(L.b), [[x - 256, 512], [x - 256, 300], [x, 400], [x + 256, 300], [x + 256, 512]]); poly(c, css(L.a), [[x - 256, 300], [x - 256, 262], [x, 362], [x + 256, 262], [x + 256, 300], [x, 400]]); }
       c.fillStyle = '#f2efe8'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = `800 200px ${FONT}`; c.fillText(NUM, 512, 250); c.font = `800 74px ${FONT}`; c.fillText(NAME, 512, 128); for (const x of [0, 1024]) c.fillText(NAME, x, 210);
+      c.font = `800 200px ${FONT}`; c.lineJoin = 'round'; c.lineWidth = 16; c.strokeStyle = css(L.edge); c.strokeText(L.no, 512, 296); c.fillStyle = css(L.num); c.fillText(L.no, 512, 296); c.font = `800 70px ${FONT}`; c.lineWidth = 8; c.strokeText(L.name, 512, 176, 230); c.fillText(L.name, 512, 176, 230); for (const x of [0, 1024]) c.fillText(L.name, x, 210);
       const R = mulberry32(8); for (let i = 0; i < 90; i++) { const x = R() * w, y = R() * h, a = R() < 0.5; c.strokeStyle = a ? 'rgba(0,0,0,.10)' : 'rgba(255,255,255,.05)'; c.lineWidth = 3 + R() * 9; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 30, y + 14, x + 60 + R() * 60, y + (R() - 0.5) * 60); c.stroke(); }
       mud(c, w, h, 150, 9);
     }),
-    lid: paint(512, 256, (c, w, h) => { c.fillStyle = '#f2efe8'; c.fillRect(0, 0, w, h); for (const x of [0, 256, 512]) { poly(c, '#ff5a1f', [[x - 30, 0], [x + 30, 0], [x + 16, 256], [x - 16, 256]]); } for (const x of [128, 384]) { poly(c, '#14233f', [[x - 84, 196], [x - 40, 92], [x + 70, 78], [x + 30, 128], [x + 84, 196]]); poly(c, '#1f5fb0', [[x - 60, 200], [x - 20, 128], [x + 40, 120], [x + 10, 160], [x + 50, 210]]); } mud(c, w, h, 45, 11); })
-  };
+    lid: paint(512, 256, (c, w, h) => { c.fillStyle = css(L.lid); c.fillRect(0, 0, w, h); for (const x of [0, 256, 512]) { poly(c, css(L.a), [[x - 30, 0], [x + 30, 0], [x + 16, 256], [x - 16, 256]]); } for (const x of [128, 384]) { poly(c, css(L.b), [[x - 84, 196], [x - 40, 92], [x + 70, 78], [x + 30, 128], [x + 84, 196]]); poly(c, css(L.j), [[x - 60, 200], [x - 20, 128], [x + 40, 120], [x + 10, 160], [x + 50, 210]]); } mud(c, w, h, 45, 11); })
+  });
 
   // ---- rider parts. Limbs run along +z from joint to joint, one unit long; +y ends up as the front of the leg
   function limb(k, L, prof) { // prof: [distance along, radius, color]
@@ -850,21 +887,21 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     k.add(g, 'cloth', color);
   }
   const PARTS = {
-    thigh: k => { limb(k, 0.48, [[-0.1, 0.01, WHITE], [-0.05, 0.07, WHITE], [0.08, 0.094, WHITE], [0.35, 0.09, WHITE], [0.52, 0.084, WHITE], [0.53, 0.084, NAVY], [0.8, 0.074, NAVY], [1, 0.068, NAVY], [1.08, 0.05, NAVY], [1.12, 0.01, NAVY]]); k.add(ball(0.066, 0.05, 0.085), 'satin', ORANGE, TF(0, 0.036, 0.235)); },
+    thigh: k => { limb(k, 0.48, [[-0.1, 0.01, LIV.p], [-0.05, 0.07, LIV.p], [0.08, 0.094, LIV.p], [0.35, 0.09, LIV.p], [0.52, 0.084, LIV.p], [0.53, 0.084, LIV.b], [0.8, 0.074, LIV.b], [1, 0.068, LIV.b], [1.08, 0.05, LIV.b], [1.12, 0.01, LIV.b]]); k.add(ball(0.066, 0.05, 0.085), 'satin', LIV.a, TF(0, 0.036, 0.235)); },
     shin: k => {
-      limb(k, 0.48, [[-0.08, 0.02, NAVY], [0, 0.066, NAVY], [0.2, 0.07, WHITE], [0.33, 0.073, WHITE], [0.34, 0.079, NEON], [0.5, 0.077, NEON], [0.75, 0.066, NEON], [0.95, 0.058, NEON], [1.06, 0.045, NEON], [1.1, 0.01, NEON]]);
+      limb(k, 0.48, [[-0.08, 0.02, LIV.b], [0, 0.066, LIV.b], [0.2, 0.07, LIV.p], [0.33, 0.073, LIV.p], [0.34, 0.079, LIV.boot], [0.5, 0.077, LIV.boot], [0.75, 0.066, LIV.boot], [0.95, 0.058, LIV.boot], [1.06, 0.045, LIV.boot], [1.1, 0.01, LIV.boot]]);
       k.add(loft([-0.06, 0.0, 0.08, 0.15].map((z, i) => arch([0.05, 0.056, 0.05, 0.04][i], [0.086, 0.088, 0.08, 0.072][i], z, 0.04)), 8, 8), 'satin', BLACK);
       for (const z of [-0.04, 0.045, 0.125]) k.add(new THREE.TorusGeometry(0.075 - (z + 0.04) * 0.07, 0.007, 6, seg(16)), 'satin', BLACK, TF(0, 0, z, 0, 0, 0, 1, 1, 1.8));
     },
     boot: k => {
       const S = [[-0.13, -0.02, 0.045, 0.034], [-0.09, 0.0, 0.075, 0.046], [-0.02, 0.0, 0.082, 0.05], [0.06, -0.026, 0.056, 0.051], [0.13, -0.042, 0.038, 0.048], [0.18, -0.048, 0.024, 0.034], [0.195, -0.05, 0.004, 0.006]];
-      k.add(loft(S.map(([z, y, h, w]) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return [w * Math.sin(a), y + h * Math.cos(a), z]; })), 18, 16, true), 'satin', (x, y, z) => z > 0.1 ? BLACK : NEON);
+      k.add(loft(S.map(([z, y, h, w]) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * Math.PI * 2; return [w * Math.sin(a), y + h * Math.cos(a), z]; })), 18, 16, true), 'satin', (x, y, z) => z > 0.1 ? BLACK : LIV.boot);
       k.add(rbox(0.104, 0.024, 0.32, 0.006), 'rubber', BLACK, TF(0, -0.083, 0.032)); k.add(rbox(0.11, 0.02, 0.03, 0.005), 'satin', BLACK, TF(0, 0.01, 0.045, 0.5));
     },
-    up: k => { limb(k, 0.38, [[-0.16, 0.01, JERSEY], [-0.1, 0.062, JERSEY], [0.03, 0.078, JERSEY], [0.3, 0.07, JERSEY], [0.6, 0.062, NAVY], [1, 0.056, NAVY], [1.08, 0.04, NAVY], [1.12, 0.01, NAVY]]); },
+    up: k => { limb(k, 0.38, [[-0.16, 0.01, LIV.j], [-0.1, 0.062, LIV.j], [0.03, 0.078, LIV.j], [0.3, 0.07, LIV.j], [0.6, 0.062, LIV.b], [1, 0.056, LIV.b], [1.08, 0.04, LIV.b], [1.12, 0.01, LIV.b]]); },
     fore: k => {
-      limb(k, 0.38, [[-0.1, 0.01, NAVY], [-0.04, 0.05, NAVY], [0.1, 0.06, JERSEY], [0.5, 0.05, JERSEY], [0.78, 0.039, JERSEY], [0.79, 0.041, ORANGE], [0.88, 0.037, ORANGE], [0.9, 0.034, BLACK], [0.96, 0.03, BLACK]]);
-      k.add(ball(0.043, 0.036, 0.055), 'cloth', BLACK, TF(0, 0, 0.19)); for (let i = 0; i < 4; i++) k.add(ball(0.0125, 0.017, 0.03, 10), 'cloth', i % 2 ? NAVY : BLACK, TF(-0.03 + i * 0.02, 0.016, 0.228, 0.7));
+      limb(k, 0.38, [[-0.1, 0.01, LIV.b], [-0.04, 0.05, LIV.b], [0.1, 0.06, LIV.j], [0.5, 0.05, LIV.j], [0.78, 0.039, LIV.j], [0.79, 0.041, LIV.a], [0.88, 0.037, LIV.a], [0.9, 0.034, BLACK], [0.96, 0.03, BLACK]]);
+      k.add(ball(0.043, 0.036, 0.055), 'cloth', BLACK, TF(0, 0, 0.19)); for (let i = 0; i < 4; i++) k.add(ball(0.0125, 0.017, 0.03, 10), 'cloth', i % 2 ? LIV.b : BLACK, TF(-0.03 + i * 0.02, 0.016, 0.228, 0.7));
     }
   };
   function part(name, parent, unit) { const k = kit(), g = new THREE.Group(); PARTS[name](k); for (const m of k.done(g)) if (unit) m.geometry.scale(1, 1, 1 / unit); parent.add(g); return g; }
@@ -872,8 +909,8 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     const T = [[-0.06, 0.1, 0.09, -0.02], [0, 0.16, 0.125, -0.01], [0.1, 0.162, 0.122, 0], [0.24, 0.182, 0.13, 0.008], [0.37, 0.208, 0.136, 0.006], [0.47, 0.214, 0.122, 0], [0.54, 0.168, 0.098, 0], [0.58, 0.09, 0.072, 0.01], [0.61, 0.066, 0.062, 0.018]];
     const g = loft(T.map(([y, rx, rz, cz]) => oval(rx, rz, y, cz, 14)), 40, 30, true), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 1 + 0.022 * Math.sin(y * 62 + x * 19) * Math.sin(x * 23 + z * 37 + y * 11); p.setXYZ(i, x * f, y, z * f); } g.computeVertexNormals();
-    skin(parent, g, 'cloth', ART.jersey);
-    const k = kit(); k.add(ball(0.168, 0.125, 0.155), 'cloth', WHITE, TF(0, -0.015, -0.02)); k.add(new THREE.TorusGeometry(0.15, 0.02, 8, seg(24)), 'cloth', NAVY, TF(0, 0.045, -0.008, Math.PI / 2, 0, 0, 1.06, 0.84, 1.2));
+    skin(parent, g, 'cloth', artOf(LIV).jersey);
+    const k = kit(); k.add(ball(0.168, 0.125, 0.155), 'cloth', LIV.p, TF(0, -0.015, -0.02)); k.add(new THREE.TorusGeometry(0.15, 0.02, 8, seg(24)), 'cloth', LIV.b, TF(0, 0.045, -0.008, Math.PI / 2, 0, 0, 1.06, 0.84, 1.2));
     k.add(new THREE.TorusGeometry(0.082, 0.02, 10, seg(24)), 'satin', BLACK, TF(0, 0.572, 0.005, Math.PI / 2 - 0.12, 0, 0, 1.15, 0.95, 0.9)); k.done(parent); // neck brace
   }
   function makeHelmet(parent) { // origin at the base of the neck
@@ -884,10 +921,10 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       const X = x * (0.132 - 0.02 * low * f), Y = y * (y < 0 ? 0.142 : 0.15), Z = z * (z < 0 ? 0.158 : 0.142) + low * f * f * 0.092; // chin bar juts forward
       p.setXYZ(i, X, Math.max(Y, -0.118 - 0.012 * f) + cy, Z + cz);
     }
-    g.computeVertexNormals(); skin(parent, g, 'plastic', ART.lid);
+    g.computeVertexNormals(); skin(parent, g, 'plastic', artOf(LIV).lid);
     const k = kit(), band = (r, a, y0, y1, col, fin) => k.add(loft([y0, (y0 + y1) / 2, y1].map((y, j) => Array.from({ length: 7 }, (_, i) => { const t = (i / 6 * 2 - 1) * a; return [Math.sin(t) * (0.134 + r), cy + y, cz + Math.cos(t) * (0.146 + r + (j === 1 ? 0.006 : 0)) ]; })), 20, 6), fin, col);
-    band(0.004, 1.12, -0.052, 0.062, BLACK, 'satin'); band(0.012, 0.98, -0.034, 0.05, 0xff7a2a, 'lens'); band(0.001, 2.2, -0.006, 0.026, NAVY, 'cloth');
-    k.add(loft([[0.10, 0.262, 0.115], [0.17, 0.292, 0.125], [0.25, 0.302, 0.12], [0.315, 0.292, 0.098]].map(([z, y, w]) => arch(w, y, z, 0.034)), 14, 10), 'plastic', (x, y, z) => Math.abs(x) < 0.03 || z > 0.29 ? NAVY : ORANGE); // peak
+    band(0.004, 1.12, -0.052, 0.062, BLACK, 'satin'); band(0.012, 0.98, -0.034, 0.05, LIV.lens, 'lens'); band(0.001, 2.2, -0.006, 0.026, LIV.b, 'cloth');
+    k.add(loft([[0.10, 0.262, 0.115], [0.17, 0.292, 0.125], [0.25, 0.302, 0.12], [0.315, 0.292, 0.098]].map(([z, y, w]) => arch(w, y, z, 0.034)), 14, 10), 'plastic', (x, y, z) => Math.abs(x) < 0.03 || z > 0.29 ? LIV.b : LIV.a); // peak
     for (const s of [-1, 1]) { k.add(rbox(0.012, 0.018, 0.05, 0.004), 'satin', BLACK, TF(0.05 * s, 0.062, 0.232, 0, 0.5 * s)); k.add(xcyl(0.016, 0.012, 12), 'metal', STEEL, TF(0.118 * s, 0.245, 0.075, 0, 0, 0.45 * s)); }
     k.add(rbox(0.07, 0.03, 0.012, 0.004), 'satin', BLACK, TF(0, 0.05, 0.262, 0.2)); k.done(parent);
   }
@@ -915,11 +952,11 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       put(w * 0.86, R - 0.022, 0.018, 0.024, 0.022, -0.62); put(-w * 0.86, R - 0.022, 0.018, 0.024, 0.022, 0.62);
     }
     k.add(lathe([[rim + 0.004, -w * 0.72], [rim - 0.012, -w * 0.66], [rim - 0.016, -w * 0.3], [rim - 0.022, 0], [rim - 0.016, w * 0.3], [rim - 0.012, w * 0.66], [rim + 0.004, w * 0.72]]), 'metal', 0x24272c);
-    k.add(xcyl(0.03, 0.12), 'metal', ORANGE); for (const s of [-1, 1]) k.add(xcyl(0.044, 0.012), 'metal', ORANGE, TF(0.045 * s));
+    k.add(xcyl(0.03, 0.12), 'metal', LIV.a); for (const s of [-1, 1]) k.add(xcyl(0.044, 0.012), 'metal', LIV.a, TF(0.045 * s));
     for (let i = 0; i < (LOW ? 18 : 32); i++) { const n = LOW ? 18 : 32, a = i / n * 6.2832, s = i % 2 ? 1 : -1, b = a + (i % 4 < 2 ? 0.34 : -0.34); k.add(rod([0.045 * s, 0.042 * Math.cos(b), 0.042 * Math.sin(b)], [0.008 * s, (rim - 0.02) * Math.cos(a), (rim - 0.02) * Math.sin(a)], 0.0021, 0.0021, 5), 'metal', STEEL); }
     const disc = front ? 0.13 : 0.11, dx = front ? 0.066 : -0.066; // brake disc: front on the left, rear on the right
     k.add(new THREE.RingGeometry(disc - 0.032, disc, seg(40), 1).rotateY(Math.PI / 2), 'metal', 0x9aa0a6, TF(dx)); for (let i = 0; i < 6; i++) k.add(new THREE.BoxGeometry(0.004, disc - 0.05, 0.012), 'metal', 0x7c8288, new THREE.Matrix4().makeRotationX(i * 1.047).multiply(TF(dx, disc - 0.065, 0)));
-    if (!front) { k.add(new THREE.RingGeometry(0.075, 0.108, seg(48), 1).rotateY(Math.PI / 2), 'metal', 0xd8651f, TF(0.066)); for (let i = 0; i < 24; i++) k.add(new THREE.BoxGeometry(0.005, 0.01, 0.011), 'metal', 0xd8651f, new THREE.Matrix4().makeRotationX(i * 0.2618).multiply(TF(0.066, 0.11, 0))); }
+    if (!front) { k.add(new THREE.RingGeometry(0.075, 0.108, seg(48), 1).rotateY(Math.PI / 2), 'metal', (LIV.hub || LIV.a), TF(0.066)); for (let i = 0; i < 24; i++) k.add(new THREE.BoxGeometry(0.005, 0.01, 0.011), 'metal', (LIV.hub || LIV.a), new THREE.Matrix4().makeRotationX(i * 0.2618).multiply(TF(0.066, 0.11, 0))); }
     k.done(parent);
   }
   function makeBike() {
@@ -938,30 +975,30 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     const F = (x, t, off = 0) => [x, 0.34 + t * Math.cos(RAKE) + off * Math.sin(RAKE), AX - t * Math.sin(RAKE) + off * Math.cos(RAKE)]; // a point t metres up the fork
     // lower fork: rides with the wheel, so it slides up into the gold tubes
     let k = kit();
-    for (const s of [-1, 1]) { k.add(rod(F(0.1 * s, 0), F(0.1 * s, 0.6), 0.021), 'metal', 0xc9cdd2); k.add(rbox(0.04, 0.1, 0.07, 0.01), 'cast', 0x8d9298, TF(...F(0.1 * s, 0.01), -RAKE)); k.add(loft([0.03, 0.14, 0.28, 0.4].map((t, i) => [[-0.034, -0.012], [-0.028, 0.022], [0, 0.036], [0.028, 0.022], [0.034, -0.012]].map(([x, o]) => F(0.1 * s + x * [0.8, 1, 0.95, 0.75][i], t, o))), 8, 8), 'plastic', ORANGE); }
+    for (const s of [-1, 1]) { k.add(rod(F(0.1 * s, 0), F(0.1 * s, 0.6), 0.021), 'metal', 0xc9cdd2); k.add(rbox(0.04, 0.1, 0.07, 0.01), 'cast', 0x8d9298, TF(...F(0.1 * s, 0.01), -RAKE)); k.add(loft([0.03, 0.14, 0.28, 0.4].map((t, i) => [[-0.034, -0.012], [-0.028, 0.022], [0, 0.036], [0.028, 0.022], [0.034, -0.012]].map(([x, o]) => F(0.1 * s + x * [0.8, 1, 0.95, 0.75][i], t, o))), 8, 8), 'plastic', LIV.a); }
     k.add(xcyl(0.012, 0.25), 'metal', STEEL, TF(0, 0.34, AX)); k.add(rbox(0.035, 0.09, 0.05, 0.01), 'cast', GOLD, TF(0.074, 0.41, AX - 0.1, 0.9)); k.done(fw.inner);
     // upper fork, clamps, bars, controls, plate, front fender
     k = kit();
     for (const s of [-1, 1]) {
       k.add(rod(F(0.1 * s, 0.4), F(0.1 * s, 0.86), 0.0285), 'metal', GOLD); k.add(rod(F(0.1 * s, 0.385), F(0.1 * s, 0.42), 0.032), 'satin', BLACK); k.add(rod(F(0.1 * s, 0.86), F(0.1 * s, 0.875), 0.024), 'metal', 0x2f6fc0);
-      k.add(xcyl(0.0175, 0.13), 'rubber', BLACK, TF(0.335 * s, 1.135, 0.437, 0, 0, 0.03 * s)); k.add(xcyl(0.024, 0.008), 'rubber', BLACK, TF(0.268 * s, 1.133, 0.439)); k.add(xcyl(0.02, 0.01), 'satin', ORANGE, TF(0.402 * s, 1.137, 0.436));
+      k.add(xcyl(0.0175, 0.13), 'rubber', BLACK, TF(0.335 * s, 1.135, 0.437, 0, 0, 0.03 * s)); k.add(xcyl(0.024, 0.008), 'rubber', BLACK, TF(0.268 * s, 1.133, 0.439)); k.add(xcyl(0.02, 0.01), 'satin', LIV.a, TF(0.402 * s, 1.137, 0.436));
       k.add(tube([[0.235 * s, 1.128, 0.46], [0.27 * s, 1.128, 0.495], [0.33 * s, 1.127, 0.505], [0.385 * s, 1.126, 0.497]], 0.0055, 10, 6), 'metal', STEEL); k.add(rbox(0.045, 0.028, 0.035, 0.007), 'satin', BLACK, TF(0.232 * s, 1.132, 0.452));
-      k.add(loft([[0.02, 1.075], [0.0, 1.125], [-0.005, 1.17]].map(([o, y], j) => [[0.27, 0.475], [0.33, 0.535], [0.4, 0.525], [0.43, 0.47]].map(([x, z]) => [x * s, y, z + o - j * 0.006])), 10, 8), 'plastic', WHITE); // hand guards
+      k.add(loft([[0.02, 1.075], [0.0, 1.125], [-0.005, 1.17]].map(([o, y], j) => [[0.27, 0.475], [0.33, 0.535], [0.4, 0.525], [0.43, 0.47]].map(([x, z]) => [x * s, y, z + o - j * 0.006])), 10, 8), 'plastic', LIV.p); // hand guards
     }
-    k.add(tube([[-0.4, 1.137, 0.436], [-0.24, 1.13, 0.44], [-0.13, 1.075, 0.43], [0, 1.068, 0.428], [0.13, 1.075, 0.43], [0.24, 1.13, 0.44], [0.4, 1.137, 0.436]], 0.0135, 36, 10), 'metal', 0x2c2f33); k.add(rbox(0.17, 0.05, 0.05, 0.016), 'satin', NAVY, TF(0, 1.098, 0.43));
-    for (const t of [0.62, 0.82]) k.add(rbox(0.27, 0.045, 0.08, 0.012), 'cast', t > 0.7 ? ORANGE : 0x33363a, TF(...F(0, t), -RAKE)); k.add(rod(F(0, 0.82), [0, 1.07, 0.428], 0.03), 'cast', 0x33363a);
+    k.add(tube([[-0.4, 1.137, 0.436], [-0.24, 1.13, 0.44], [-0.13, 1.075, 0.43], [0, 1.068, 0.428], [0.13, 1.075, 0.43], [0.24, 1.13, 0.44], [0.4, 1.137, 0.436]], 0.0135, 36, 10), 'metal', 0x2c2f33); k.add(rbox(0.17, 0.05, 0.05, 0.016), 'satin', LIV.b, TF(0, 1.098, 0.43));
+    for (const t of [0.62, 0.82]) k.add(rbox(0.27, 0.045, 0.08, 0.012), 'cast', t > 0.7 ? LIV.a : 0x33363a, TF(...F(0, t), -RAKE)); k.add(rod(F(0, 0.82), [0, 1.07, 0.428], 0.03), 'cast', 0x33363a);
     k.add(tube([[0.23, 1.12, 0.47], [0.19, 1.06, 0.56], [0.14, 0.9, 0.58], [0.13, 0.66, 0.62], [0.1, 0.44, 0.66]], 0.0055, 20, 6), 'rubber', BLACK);
     const fend = rows => loft(rows.map(([z, y, w, d]) => arch(w, y, z, d)), 16, 22);
-    k.add(fend([[0.4, 0.775, 0.06, 0.012], [0.52, 0.822, 0.088, 0.03], [0.68, 0.845, 0.104, 0.042], [0.86, 0.828, 0.1, 0.036], [1.02, 0.782, 0.078, 0.02], [1.12, 0.742, 0.045, 0.006]]), 'plastic', ORANGE); k.done(fb.inner);
-    const plate = loft([[0.885, 0.075, 0.6], [0.94, 0.108, 0.592], [1.03, 0.118, 0.565], [1.1, 0.1, 0.535]].map(([y, w, z]) => [[-w, y, z - 0.055], [-w * 0.6, y, z - 0.012], [0, y, z], [w * 0.6, y, z - 0.012], [w, y, z - 0.055]]), 14, 12); skin(fb.inner, plate, 'plastic', ART.plate);
+    k.add(fend([[0.4, 0.775, 0.06, 0.012], [0.52, 0.822, 0.088, 0.03], [0.68, 0.845, 0.104, 0.042], [0.86, 0.828, 0.1, 0.036], [1.02, 0.782, 0.078, 0.02], [1.12, 0.742, 0.045, 0.006]]), 'plastic', LIV.a); k.done(fb.inner);
+    const plate = loft([[0.885, 0.075, 0.6], [0.94, 0.108, 0.592], [1.03, 0.118, 0.565], [1.1, 0.1, 0.535]].map(([y, w, z]) => [[-w, y, z - 0.055], [-w * 0.6, y, z - 0.012], [0, y, z], [w * 0.6, y, z - 0.012], [w, y, z - 0.055]]), 14, 12); skin(fb.inner, plate, 'plastic', artOf(LIV).plate);
     const grips = [1, -1].map(sd => { const p = new THREE.Object3D(); p.position.set(0.31 * sd, 1.13, 0.44); fb.inner.add(p); return p; });
 
     // frame, engine, exhaust
     k = kit();
-    k.add(rod([0, 0.84, 0.478], [0, 1.0, 0.401], 0.036), 'satin', ORANGE);
+    k.add(rod([0, 0.84, 0.478], [0, 1.0, 0.401], 0.036), 'satin', LIV.a);
     for (const s of [-1, 1]) {
-      k.add(tube([[0.02 * s, 0.95, 0.42], [0.09 * s, 0.9, 0.28], [0.1 * s, 0.78, 0.04], [0.1 * s, 0.6, -0.14], [0.095 * s, 0.47, -0.17]], 0.021, 24), 'satin', ORANGE);
-      k.add(tube([[0.02 * s, 0.86, 0.46], [0.05 * s, 0.62, 0.38], [0.075 * s, 0.35, 0.24], [0.085 * s, 0.29, 0.05], [0.095 * s, 0.36, -0.13], [0.095 * s, 0.5, -0.17]], 0.0165, 26), 'satin', ORANGE);
+      k.add(tube([[0.02 * s, 0.95, 0.42], [0.09 * s, 0.9, 0.28], [0.1 * s, 0.78, 0.04], [0.1 * s, 0.6, -0.14], [0.095 * s, 0.47, -0.17]], 0.021, 24), 'satin', LIV.a);
+      k.add(tube([[0.02 * s, 0.86, 0.46], [0.05 * s, 0.62, 0.38], [0.075 * s, 0.35, 0.24], [0.085 * s, 0.29, 0.05], [0.095 * s, 0.36, -0.13], [0.095 * s, 0.5, -0.17]], 0.0165, 26), 'satin', LIV.a);
       k.add(tube([[0.09 * s, 0.82, 0.02], [0.085 * s, 0.89, -0.25], [0.06 * s, 0.93, -0.6]], 0.012, 12), 'metal', STEEL); k.add(tube([[0.095 * s, 0.62, -0.14], [0.08 * s, 0.78, -0.35], [0.065 * s, 0.9, -0.52]], 0.01, 10), 'metal', STEEL);
       k.add(rbox(0.045, 0.24, 0.1, 0.01), 'cast', 0x2f3337, TF(0.12 * s, 0.79, 0.33, -0.12)); for (let i = 0; i < 7; i++) k.add(new THREE.BoxGeometry(0.05, 0.005, 0.102), 'cast', 0x6f757b, TF(0.12 * s, 0.69 + i * 0.032, 0.342 - i * 0.004, -0.12)); // radiators
       k.add(rbox(0.1, 0.016, 0.055, 0.004), 'cast', 0x777c82, TF(0.19 * s, 0.375, 0.06)); for (let i = 0; i < 4; i++) k.add(new THREE.ConeGeometry(0.005, 0.014, 4), 'cast', STEEL, TF((0.155 + i * 0.024) * s, 0.388, 0.06)); // pegs
@@ -973,20 +1010,20 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     k.add(tube([[0, 0.69, 0.19], [-0.035, 0.68, 0.275], [-0.095, 0.58, 0.29], [-0.135, 0.5, 0.18], [-0.145, 0.56, 0.0], [-0.13, 0.68, -0.16], [-0.135, 0.735, -0.3]], 0.0205, 48, 12), 'metal', (x, y, z) => z > 0.1 ? 0xa8804e : z > -0.05 ? 0x8f8579 : 0x9aa0a6);
     const can = [[-0.29, 0.024, 0.733], [-0.34, 0.044, 0.747], [-0.42, 0.052, 0.768], [-0.62, 0.052, 0.82], [-0.67, 0.044, 0.833], [-0.69, 0.022, 0.838]]; k.add(loft(can.map(([z, r, y]) => Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.2832; return [-0.142 + r * 0.85 * Math.sin(a), y + r * Math.cos(a), z]; })), 24, 24, true), 'metal', (x, y, z) => z < -0.63 || z > -0.345 ? 0x23262a : 0xb4b8bd); k.add(xcyl(0.017, 0.012), 'satin', BLACK, TF(-0.142, 0.842, -0.692, 0, Math.PI / 2));
     k.add(tube([[0.1, 0.33, 0.02], [0.13, 0.33, 0.1], [0.165, 0.345, 0.2]], 0.008, 8), 'metal', STEEL); k.add(tube([[-0.13, 0.36, 0.0], [-0.165, 0.33, 0.1], [-0.17, 0.35, 0.2]], 0.008, 8), 'metal', STEEL);
-    k.add(rod([0, 0.52, -0.24], [0, 0.82, -0.12], 0.022), 'metal', GOLD); const coil = []; for (let i = 0; i <= 60; i++) { const a = i * 0.63, t = i / 60; coil.push([0.041 * Math.cos(a), 0.55 + t * 0.21 + 0.041 * Math.sin(a) * -0.37, -0.228 + t * 0.084 + 0.041 * Math.sin(a) * 0.93]); } k.add(tube(coil, 0.0068, 130, 6), 'satin', WHITE); // shock
+    k.add(rod([0, 0.52, -0.24], [0, 0.82, -0.12], 0.022), 'metal', GOLD); const coil = []; for (let i = 0; i <= 60; i++) { const a = i * 0.63, t = i / 60; coil.push([0.041 * Math.cos(a), 0.55 + t * 0.21 + 0.041 * Math.sin(a) * -0.37, -0.228 + t * 0.084 + 0.041 * Math.sin(a) * 0.93]); } k.add(tube(coil, 0.0068, 130, 6), 'satin', LIV.p); // shock
     k.add(fend([[0.36, 0.3, 0.05, -0.02], [0.2, 0.255, 0.1, -0.05], [0, 0.245, 0.11, -0.06], [-0.12, 0.27, 0.1, -0.04]]), 'satin', BLACK); // skid plate
     // tank, seat, rear fender
-    k.add(loft([[0.37, 0.985, 0.1, 0.07], [0.26, 1.012, 0.13, 0.08], [0.12, 1.002, 0.125, 0.08], [0.02, 0.97, 0.1, 0.07]].map(([z, y, w, d]) => arch(w, y, z, d)), 14, 14), 'plastic', NAVY); k.add(new THREE.CylinderGeometry(0.034, 0.038, 0.025, seg(18)), 'cast', ORANGE, TF(0, 1.02, 0.25));
+    k.add(loft([[0.37, 0.985, 0.1, 0.07], [0.26, 1.012, 0.13, 0.08], [0.12, 1.002, 0.125, 0.08], [0.02, 0.97, 0.1, 0.07]].map(([z, y, w, d]) => arch(w, y, z, d)), 14, 14), 'plastic', LIV.b); k.add(new THREE.CylinderGeometry(0.034, 0.038, 0.025, seg(18)), 'cast', LIV.a, TF(0, 1.02, 0.25));
     const seat = [[0.3, 1.02, 0.03, 0.02], [0.18, 1.024, 0.066, 0.05], [0, 0.99, 0.088, 0.085], [-0.2, 0.972, 0.104, 0.1], [-0.42, 0.985, 0.104, 0.09], [-0.6, 1.012, 0.09, 0.06], [-0.68, 1.012, 0.07, 0.035]];
-    k.add(loft(seat.map(([z, y, w, d]) => arch(w, y, z, d)), 16, 30), 'rubber', (x, y, z) => Math.abs(x) > 0.075 ? NAVY : BLACK); for (let i = 0; i < 9; i++) { const z = 0.08 - i * 0.075, j = seat.findIndex(q => q[0] < z), a = seat[j - 1], b = seat[j], t = (a[0] - z) / (a[0] - b[0]); k.add(tube(arch(lerp(a[2], b[2], t) * 0.93, lerp(a[1], b[1], t) + 0.003, z, lerp(a[3], b[3], t) * 0.8), 0.0045, 12, 5), 'rubber', 0x2a2b2d); }
-    k.add(fend([[-0.44, 0.93, 0.085, 0.05], [-0.6, 0.968, 0.1, 0.055], [-0.76, 1.005, 0.108, 0.045], [-0.92, 1.022, 0.095, 0.028], [-1.03, 1.018, 0.06, 0.01]]), 'plastic', (x, y, z) => z < -0.96 ? NAVY : ORANGE);
+    k.add(loft(seat.map(([z, y, w, d]) => arch(w, y, z, d)), 16, 30), 'rubber', (x, y, z) => Math.abs(x) > 0.075 ? LIV.b : BLACK); for (let i = 0; i < 9; i++) { const z = 0.08 - i * 0.075, j = seat.findIndex(q => q[0] < z), a = seat[j - 1], b = seat[j], t = (a[0] - z) / (a[0] - b[0]); k.add(tube(arch(lerp(a[2], b[2], t) * 0.93, lerp(a[1], b[1], t) + 0.003, z, lerp(a[3], b[3], t) * 0.8), 0.0045, 12, 5), 'rubber', 0x2a2b2d); }
+    k.add(fend([[-0.44, 0.93, 0.085, 0.05], [-0.6, 0.968, 0.1, 0.055], [-0.76, 1.005, 0.108, 0.045], [-0.92, 1.022, 0.095, 0.028], [-1.03, 1.018, 0.06, 0.01]]), 'plastic', (x, y, z) => z < -0.96 ? LIV.b : LIV.a);
     k.done(body);
     for (const s of [1, -1]) { // number panels and shrouds; picture reads left to right on both sides
       const side = rows => loft(rows.map(r => (s > 0 ? r : r.slice().reverse()).map(p => [p[0] * s, p[1], p[2]])), 18, 16);
       const sh = side([[[0.148, 0.575, 0.36], [0.158, 0.615, 0.27], [0.146, 0.7, 0.12], [0.118, 0.785, -0.08]], [[0.178, 0.68, 0.435], [0.18, 0.72, 0.3], [0.158, 0.785, 0.12], [0.124, 0.825, -0.09]], [[0.204, 0.82, 0.475], [0.194, 0.84, 0.32], [0.162, 0.865, 0.13], [0.126, 0.872, -0.09]], [[0.172, 0.945, 0.445], [0.156, 0.972, 0.3], [0.126, 0.962, 0.12], [0.1, 0.935, -0.08]]]);
       if (s < 0) { const u = sh.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); } // stripes sweep back on both sides
-      skin(body, sh, 'plastic', ART.shroud);
-      skin(body, side([[[0.112, 0.7, -0.15], [0.122, 0.695, -0.3], [0.11, 0.765, -0.5]], [[0.13, 0.79, -0.13], [0.136, 0.79, -0.31], [0.124, 0.83, -0.53]], [[0.112, 0.885, -0.1], [0.118, 0.89, -0.32], [0.108, 0.925, -0.56]]]), 'plastic', ART.plate);
+      skin(body, sh, 'plastic', artOf(LIV).shroud);
+      skin(body, side([[[0.112, 0.7, -0.15], [0.122, 0.695, -0.3], [0.11, 0.765, -0.5]], [[0.13, 0.79, -0.13], [0.136, 0.79, -0.31], [0.124, 0.83, -0.53]], [[0.112, 0.885, -0.1], [0.118, 0.89, -0.32], [0.108, 0.925, -0.56]]]), 'plastic', artOf(LIV).plate);
     }
     // swingarm hangs from the frame and follows the rear axle
     const swing = new THREE.Group(); swing.position.set(0, 0.47, -0.16); body.add(swing); k = kit(); const SL = Math.hypot(0.56, 0.13);
@@ -1003,10 +1040,10 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     return { g, body, wheels, rider, torso, head, front, grips, legs, arms, frontAxis: fw.axis, swing, SL };
   }
   // what you see of the suspension: springs, brake dive, squat, and each wheel following its own rut. Looks only, never the ride.
-  const sus = { s: 0, sv: 0, p: 0, pv: 0, v: 0, a: 0, f: 0, r: 0 };
+  let sus = { s: 0, sv: 0, p: 0, pv: 0, v: 0, a: 0, f: 0, r: 0 };
   function poseSuspension(dt) {
     if (dt > 0.0005) { sus.a = lerp(sus.a, clamp((bike.v - sus.v) / dt, -16, 16), 1 - Math.exp(-12 * dt)); sus.v = bike.v; }
-    const down = !bike.air && !bike.crashed, fx = Math.sin(bike.yaw) * WB, fz = Math.cos(bike.yaw) * WB, live = down && ruts.on && mode === 'bike';
+    const down = !bike.air && !bike.crashed, fx = Math.sin(bike.yaw) * WB, fz = Math.cos(bike.yaw) * WB, live = down && ruts.on && riding();
     const wf = down ? live ? clamp(rutAt(bike.x + fx, bike.z + fz) - ruts.sink, -0.05, 0.05) : 0 : -0.07, wr = down ? live ? clamp(rutAt(bike.x - fx, bike.z - fz) - ruts.sink, -0.05, 0.05) : 0 : -0.08, e = 1 - Math.exp(-28 * dt);
     sus.f = lerp(sus.f, wf, e); sus.r = lerp(sus.r, wr, e);
     const want = down ? Math.min(0.17, bike.comp * 0.06 + bike.squat * 0.65) + Math.abs(bike.roll) * 0.02 : 0, tilt = down ? clamp(-sus.a * 0.004, -0.035, 0.05) : 0;
@@ -1083,7 +1120,11 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     for (const r of ex.rams) { vA.copy(r.a); r.A.localToWorld(vA); ex.swingG.worldToLocal(vA); vB.copy(r.b); r.B.localToWorld(vB); ex.swingG.worldToLocal(vB); vP.lerpVectors(vA, vB, 0.58); setBone(r.barrel, vA, vP); setBone(r.rod, vA, vB); }
   }
 
-  const bike = Object.assign({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, stand: 0, crashed: false, crashT: 0, spin: 0, gp: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, whipMax: 0, squat: 0, up0: 0, rough: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0 }, makeBike());
+  const newState = () => ({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, stand: 0, crashed: false, crashT: 0, spin: 0, gp: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, whipMax: 0, squat: 0, up0: 0, rough: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0 });
+  const pick = (() => { try { return localStorage.getItem('moto-ruts-rider') === 'josh' ? 'josh' : 'jj'; } catch (e) { return 'jj'; } })();
+  function makeRacer(id) { LIV = RIDERS[id]; const R = Object.assign(newState(), makeBike(), { id, who: RIDERS[id] }); LIV = RIDERS[pick]; return R; }
+  let bike = makeRacer(pick); const ME = bike; // rivals borrow `bike` for their own step through asRider()
+  LIV = RIDERS[pick];
   scene.add(bike.g);
   const ex = Object.assign({ x: 2.5, z: 2, yaw: Math.PI / 2, speed: 0, swing: 0, reach: 5, bucket: 0, anim: -1, pitch: 0, roll: 0, r: 2.3 }, makeExcavator());
   scene.add(ex.g);
@@ -1100,7 +1141,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   const SIGNS = [['MINERAL FORK', '#14233f', '#ffd21f'], ["RIPPIN' N FLIPPIN'", '#0c6f8f', '#ffffff'], ['BEDROCK CLAIM', '#4a2c14', '#ffcf5a'], ["DAWGON DOGFIGHTIN!", '#b3261e', '#ffffff'], ["DIGGIN' N DESTRUCTIN'", '#f2b705', '#15130f'], ['CHEW BUBBLEGUM', '#e0559a', '#ffffff'], ['NEON ASCENSION', '#1a1030', '#5ff2e6'], ["SURVIVIN' SKYDIVIN'", '#ff5a1f', '#ffffff']];
   const blocks = { list: [], im: null };
   const planted = []; // things that sit on the field and follow the ground when it is dug
-  function cheer(k) { airU.hype.value = Math.min(1.25, airU.hype.value + k); sfx.cheer(clamp(k, 0.2, 1)); }
+  function cheer(k) { if (bike !== ME) return; airU.hype.value = Math.min(1.25, airU.hype.value + k); sfx.cheer(clamp(k, 0.2, 1)); }
   function instanced(geo, material, n, cast = !LOW) { const im = new THREE.InstancedMesh(geo, material, n); im.castShadow = cast; im.receiveShadow = true; im.frustumCulled = false; scene.add(im); return im; }
   const bake = (k, i = 0) => k.done(null)[i].geometry;
   const offTrack = (x, z, d) => Math.abs(trackInfo(x, z).lat) > d;
@@ -1262,7 +1303,8 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     const hit = (b, x, z, r, vx, vz, y) => { const dx = b.x - x, dz = b.z - z; if (dx * dx + dz * dz > r * r || Math.abs(b.y - y) > 1.1) return; const v = Math.hypot(vx, vz); if (v < 0.4) return; const s = dx * vz - dz * vx > 0 ? 1 : -1, nx = vz / v * s, nz = -vx / v * s; Object.assign(b, { live: true, moved: true, vx: vx * 0.65 + nx * v * 0.35, vz: vz * 0.65 + nz * v * 0.35, vy: 1.2 + v * 0.16, wx: v * 0.8, wa: s * v * 0.4 }); };
     for (const b of blocks.list) {
       if (mode === 'bike' && !bike.crashed) hit(b, bike.x + Math.sin(bike.yaw) * 0.5, bike.z + Math.cos(bike.yaw) * 0.5, 0.85, Math.sin(bike.yaw) * bike.v, Math.cos(bike.yaw) * bike.v, bike.y + 0.3);
-      else if (mode === 'ex') hit(b, ex.x, ex.z, 2.3, Math.sin(ex.yaw) * ex.speed, Math.cos(ex.yaw) * ex.speed, b.y);
+      for (const R of rivals) if (R.on && !R.crashed) hit(b, R.x + Math.sin(R.yaw) * 0.5, R.z + Math.cos(R.yaw) * 0.5, 0.85, Math.sin(R.yaw) * R.v, Math.cos(R.yaw) * R.v, R.y + 0.3);
+      if (mode === 'ex') hit(b, ex.x, ex.z, 2.3, Math.sin(ex.yaw) * ex.speed, Math.cos(ex.yaw) * ex.speed, b.y);
       if (!b.live) continue;
       b.vy -= 13 * dt; b.x = clamp(b.x + b.vx * dt, 1 - HW, HW - 1); b.z = clamp(b.z + b.vz * dt, 1 - HW, HW - 1); b.y += b.vy * dt; b.a += b.wa * dt; b.rx += b.wx * dt; const h = heightAt(b.x, b.z) + 0.25;
       if (b.y < h) { b.y = h; b.vy = b.vy < -1.5 ? -b.vy * 0.3 : 0; const f = Math.exp(-(b.vy ? 1.5 : 7) * dt); b.vx *= f; b.vz *= f; b.wa *= f; b.wx *= f; if (!b.vy) { const q = Math.round(b.rx / Math.PI) * Math.PI; b.rx = lerp(b.rx, q, 1 - Math.exp(-10 * dt)); if (Math.hypot(b.vx, b.vz) < 0.15 && Math.abs(b.rx - q) < 0.02) { b.rx = q; b.live = false; blocks.last = true; } } }
@@ -1341,7 +1383,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   // ================= HUD helpers =================
   const $ = id => document.getElementById(id);
   let toastTimer = 0;
-  function toast(msg, t = 2.6) { const el = $('toast'); if (el.textContent !== msg) el.textContent = msg; el.hidden = false; toastTimer = t; }
+  function toast(msg, t = 2.6) { if (bike !== ME) return; const el = $('toast'); if (el.textContent !== msg) el.textContent = msg; el.hidden = false; toastTimer = t; }
   const hintCool = {};
   function hint(key, msg, t) { const now = performance.now(); if ((hintCool[key] || 0) > now) return; hintCool[key] = now + 6000; toast(msg, t); }
   const setText = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
@@ -1421,7 +1463,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   function setMode(m) {
     if (m === lastMode) return; lastMode = m;
     setText('rigName', m === 'bike' ? 'On the bike' : m === 'ex' ? 'Excavator' : 'On foot');
-    setText('rigEyebrow', m === 'bike' ? '#27 · Rider' : m === 'ex' ? '#27 · Operator seat' : '#27 · Walking');
+    setText('rigEyebrow', m === 'bike' ? `#${ME.who.no} ${ME.who.name} · Rider` : m === 'ex' ? `#${ME.who.no} ${ME.who.name} · Operator seat` : `#${ME.who.no} ${ME.who.name} · Walking`);
     $('rigKeys').innerHTML = KEYS[m].map(([k, t]) => `<li><kbd>${k}</kbd><span>${t}</span></li>`).join('');
   }
   function setGauge(label, val, frac, cls = '') {
@@ -1499,18 +1541,20 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
 
   // ================= Race state =================
   let mode = 'bike', simTime = 0;
-  const race = { phase: 'gate', count: 0, lapOn: false, lapStart: 0, next: 1, lap: 0, last: null, best: null, prevS: 0 };
+  const race = { len: 3, solo: false, run: false, t0: 0, done: false, results: [], phase: 'gate', count: 0, lapOn: false, lapStart: 0, next: 1, lap: 0, last: null, best: null, prevS: 0 };
   function toGate() {
     const p = trackPose(GATE_S - 2.2);
     Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, crashT: 0, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0 });
     bike.y = heightAt(p.x, p.z);
+    lineUp();
     race.phase = 'gate'; race.count = 3.6; race.lapOn = false; race.next = 1; race.lap = 0;
     gate.up = true; gate.drop = 0;
     mode = 'bike'; camYaw = bike.yaw;
-    race.prevS = trackInfo(bike.x, bike.z).s; resetBlocks();
+    race.prevS = trackInfo(bike.x, bike.z).s; resetBlocks(); standings();
   }
   function dropGate() {
     gate.up = false; race.phase = 'race'; race.lapOn = true; race.lapStart = simTime; race.next = 1; race.lap = 1;
+    race.run = !race.solo; race.t0 = simTime;
     sfx.clank();
   }
   function cpHit(s, cp) { const d = ((s - cp) % TL + TL) % TL; return d < 10; }
@@ -1529,10 +1573,118 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
         if (pb) { race.best = t; storeBest(); }
         sfx.fanfare();
         toast(pb ? `Lap ${race.lap}: ${fmt(t)}. New best lap!` : `Lap ${race.lap}: ${fmt(t)}.`, 3);
-        race.lap++;
+        race.lap++; if (race.run && race.lap > race.len) finishRace();
       } else { race.lap = Math.max(1, race.lap + 1); toast('Timing started. Go!', 1.6); }
       race.lapOn = true; race.lapStart = simTime; race.next = 1;
     } else race.next = (race.next + 1) % CPS.length;
+  }
+
+  // ================= Rivals =================
+  // They ride the same physics as you, on the same dirt, so whatever you dig they have to ride too.
+  const riding = () => bike !== ME || mode === 'bike';
+  const GRID = [-1.6, 1.6, -3.2, 3.2], rivals = [];
+  function asRider(R, fn) { // run the bike code as somebody else
+    const on = ruts.on, sink = ruts.sink, s0 = sus, eng = engine.on; engine.on = true; bike = R; sus = R.sus; ruts.on = false; ruts.sink = 0;
+    try { return fn(); } finally { bike = ME; sus = s0; ruts.on = on; ruts.sink = sink; engine.on = eng; }
+  }
+  function nameTag(R) {
+    const t = paint(256, 64, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = 'rgba(20,18,14,.72)'; c.beginPath(); c.roundRect(4, 6, w - 8, h - 12, 12); c.fill(); c.fillStyle = css(R.who.a); c.fillRect(14, 14, 8, h - 28); c.fillStyle = '#fff'; c.font = `800 36px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(`${R.who.no}  ${R.who.name}`, w / 2 + 8, h / 2 + 2, w - 40); });
+    if (R.tag) scene.remove(R.tag);
+    R.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })); R.tag.scale.set(1.7, 0.425, 1); scene.add(R.tag);
+  }
+  function makeRivals() {
+    for (const id of [pick === 'jj' ? 'josh' : 'jj', 'tank', 'rooster', 'dusty'].slice(0, LOW ? 3 : 4)) {
+      const R = makeRacer(id); Object.assign(R, { on: true, home: GRID[rivals.length], line: 0, laneV: 0, inp: { thr: 0, brk: 0, lean: 0, turn: 0 }, sus: { s: 0, sv: 0, p: 0, pv: 0, v: 0, a: 0, f: 0, r: 0 }, wait: 0, trick: 0, stuck: 0, lap: 1, next: 1, prevS: 0, time: null, prog: 0, s: 0, lat: 0 });
+      scene.add(R.g); nameTag(R); rivals.push(R);
+    }
+  }
+  function lineUp() {
+    race.run = false; race.done = false; race.results = []; ME.time = null; $('results').hidden = true;
+    const p = trackPose(GATE_S - 2.2);
+    for (const R of rivals) {
+      const l = R.home; Object.assign(R, newState(), { x: p.x + Math.cos(p.yaw) * l, z: p.z - Math.sin(p.yaw) * l, yaw: p.yaw, line: l, wait: 0.08 + Math.random() * 0.3, form: 0.985 + Math.random() * 0.03, trick: 0, stuck: 0, lap: 1, next: 1, time: null, on: !race.solo });
+      R.y = heightAt(R.x, R.z); R.s = R.prevS = trackInfo(R.x, R.z).s; R.g.visible = R.tag.visible = R.on;
+    }
+    standings();
+  }
+  // distance raced so far. It cannot run ahead of the next checkpoint, so cutting the infield gains nothing.
+  let order = [];
+  function progress(s, lap, next) {
+    let d = ((s - FINISH_S) % TL + TL) % TL; if (next === 1 && d > TL * 0.8) d -= TL;
+    const cap = next === 0 ? TL : CPS[next] - FINISH_S; return (lap - 1) * TL + Math.min(d, cap);
+  }
+  function standings() {
+    const a = trackInfo(ME.x, ME.z); ME.s = a.s; ME.lat = a.lat; ME.prog = progress(a.s, Math.max(1, race.lap), race.next);
+    for (const R of rivals) R.prog = progress(R.s || R.prevS, R.lap, R.next);
+    order = [ME, ...rivals.filter(R => R.on)].sort((p, q) => (p.time ?? 1e9) - (q.time ?? 1e9) || q.prog - p.prog);
+  }
+  function rivalInput(R, dt) {
+    const I = R.inp, ti = trackInfo(R.x, R.z), B = R.who.bot, q = trackPose(ti.s + 4 + R.v * 0.45); R.s = ti.s; R.lat = ti.lat;
+    I.lean = 0; I.brk = 0; I.turn = 0; I.thr = 0;
+    if (race.phase === 'gate') return I;
+    if (R.wait > 0) { R.wait -= dt; return I; }
+    // look for traffic, a parked bike or the excavator ahead, and move over to the emptier side
+    let want = R.home * 0.45;
+    const dodge = (x, z, v, wide) => { const o = trackInfo(x, z), ds = ((o.s - ti.s) % TL + TL * 1.5) % TL - TL / 2; if (ds > 0.5 && ds < 5 + (R.v - v) * 1.6 + wide * 3 && Math.abs(o.lat) < 5.5 && Math.abs(o.lat - R.line) < wide) want = o.lat + (o.lat > 0.2 ? -1 : o.lat < -0.2 ? 1 : Math.sign(R.home)) * (wide + 0.25); };
+    for (const O of rivals) if (O !== R && O.on && !O.air) dodge(O.x, O.z, O.crashed ? 0 : O.v, 1.25);
+    if (!ME.air) dodge(ME.x, ME.z, mode === 'bike' && !ME.crashed ? ME.v : 0, 1.35); dodge(ex.x, ex.z, 0, 3.4);
+    R.line += clamp(clamp(want, -3.6, 3.6) - R.line, -2.4 * dt, 2.4 * dt);
+    const tx = q.x + Math.cos(q.yaw) * R.line, tz = q.z - Math.sin(q.yaw) * R.line, d = wrapA(Math.atan2(tx - R.x, tz - R.z) - R.yaw);
+    // stay a race: ease up when far ahead of you, dig in when behind
+    const gap = R.prog - ME.prog, pace = race.run ? clamp(gap > 0 ? 1 - gap * 0.0022 : 1 - gap * 0.0005, 0.72, 1.03) : 0.92;
+    const near = [6, 12, 18, 23].some(a => Math.abs(wrapA(trackPose(ti.s + a + 4).yaw - trackPose(ti.s + a).yaw)) > 0.2);
+    const vt = (near ? B.cor : B.top) * R.form * pace;
+    I.thr = R.v < vt ? 1 : 0; I.brk = R.v > vt + 1.5 ? 0.6 : 0;
+    if (!R.air) { I.turn = clamp(d * 3, -1, 1); R.trick = -1; if (R.v < 3) I.thr = Math.min(I.thr, 0.7); }
+    else { // on the big ones, some of them like to show off
+      if (R.trick < 0) R.trick = R.up0 > 4.6 && Math.random() < B.flair ? (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.3) : 0;
+      if (R.trick && R.airT < Math.abs(R.trick)) I.turn = Math.sign(R.trick);
+    }
+    return I;
+  }
+  function rivalLap(R) {
+    if (Math.abs(R.lat) > 11) { R.prevS = R.s; return; }
+    const hit = cpHit(R.s, CPS[R.next]) && !cpHit(R.prevS, CPS[R.next]); R.prevS = R.s; if (!hit) return;
+    if (R.next === 0) { R.lap++; if (R.lap > race.len && R.time == null) R.time = simTime - race.t0; }
+    R.next = (R.next + 1) % CPS.length;
+  }
+  function rivalsTick(dt) {
+    if (race.solo) return;
+    const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n;
+    ruts.keep = [ruts.depth, ruts.off];
+    for (const R of rivals) asRider(R, () => {
+      const inp = rivalInput(R, dt); ruts.depth = 0; ruts.off = 0;
+      R.lean = lerp(R.lean, inp.lean, 1 - Math.exp(-10 * dt)); feelBumps(dt);
+      for (let i = 0; i < n; i++) bikeStep(inp, h);
+      if (R.crashed) { R.crashT -= dt; if (R.crashT <= 0) respawn(); } else { const t = trackInfo(R.x, R.z); R.s = t.s; R.lat = t.lat; if (race.phase !== 'gate') rivalLap(R); }
+      R.stuck = race.phase !== 'gate' && !R.crashed && Math.abs(R.v) < 1 ? R.stuck + dt : 0; if (R.stuck > 3) { R.stuck = 0; respawn(); }
+    });
+    [ruts.depth, ruts.off] = ruts.keep;
+    // elbows out: bikes side by side shove each other over a little, nobody gets steered or knocked down
+    const all = [ME, ...rivals];
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j]; if (a.crashed || b.crashed || Math.abs(a.y - b.y) > 1.1) continue;
+      const dx = b.x - a.x, dz = b.z - a.z; if (dx * dx + dz * dz > 4) continue;
+      const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw), along = dx * fx + dz * fz, lat = dx * fz - dz * fx, need = 0.8 - Math.abs(lat);
+      if (Math.abs(along) > 1.7 || need <= 0) continue;
+      const p = need * (1 - Math.exp(-9 * dt)) * (lat >= 0 ? 1 : -1), wa = a === ME ? (mode === 'bike' ? 0.35 : 0) : 0.5;
+      a.x -= fz * p * wa; a.z += fx * p * wa; b.x += fz * p * (1 - wa); b.z -= fx * p * (1 - wa);
+      if (a === ME && mode === 'bike' && !ME.air && simTime > (race.bump || 0)) { race.bump = simTime + 0.7; sfx.land(0.18); }
+    }
+    for (const R of rivals) { asRider(R, () => poseBike(dt)); const d = Math.hypot(R.x - ME.x, R.z - ME.z); R.tag.position.set(R.x, R.g.position.y + 2.35, R.z); const near = d < 45; if (R.near !== near) { R.near = near; R.g.traverse(o => { if (o.isMesh) { if (o.userData.cast == null) o.userData.cast = o.castShadow && (!LOW || (o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere)).radius > 0.3); // phones: only the big parts
+           o.castShadow = near && o.userData.cast; } }); } R.tag.material.opacity = clamp((d - 3) / 4, 0, 1) * clamp((95 - d) / 30, 0, 1); }
+    standings();
+    if (race.done) showResults();
+  }
+  const nth = n => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
+  function finishRace() {
+    ME.time = simTime - race.t0; race.run = false; race.done = true; standings(); const p = order.indexOf(ME) + 1;
+    toast(p === 1 ? 'You win!' : `You finished ${nth(p)}.`, 4); cheer(p === 1 ? 1.25 : 0.6);
+    setText('resTitle', p === 1 ? 'You win!' : `${nth(p)} place`); $('results').hidden = false; showResults();
+  }
+  function showResults() {
+    const lead = order[0].time, html = order.map((R, i) => `<li class="${R === ME ? 'me' : ''}"><b>${i + 1}</b><i style="background:${css(R.who.a)}"></i><span>#${R.who.no} ${R.who.name}</span><em>${R.time == null ? 'still riding' : i ? '+' + (R.time - lead).toFixed(1) + ' s' : fmt(R.time)}</em></li>`).join('');
+    if (race.html !== html) $('resList').innerHTML = race.html = html;
   }
 
   // ================= Bike physics =================
@@ -1542,7 +1694,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     if (bike.crashed) return;
     bike.crashed = true; bike.crashT = 1.7; bike.air = false; bike.crashDir = Math.random() < 0.5 ? -1 : 1;
     bike.y = heightAt(bike.x, bike.z);
-    sfx.crash(); toast(why + ' Resetting…', 1.7);
+    if (bike === ME) sfx.crash(); toast(why + ' Resetting…', 1.7);
     setJump('Crashed', 'bad', '');
   }
   function respawn() {
@@ -1554,12 +1706,13 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     for (const j of JUMPS) if (ss > j.s0 - 16 && ss < j.s0 + j.len) ss = j.s0 - 16; // leave a run-up
     const p = trackPose(ss);
     Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0 });
+    if (bike !== ME) { bike.x += Math.cos(p.yaw) * bike.home; bike.z -= Math.sin(p.yaw) * bike.home; bike.y = heightAt(bike.x, bike.z); return; }
     bike.y = heightAt(p.x, p.z); camYaw = bike.yaw;
     race.prevS = trackInfo(bike.x, bike.z).s;
   }
   function groundPitch(x, z, f) { return Math.atan2(heightAt(x + f[0] * WB, z + f[1] * WB) - heightAt(x - f[0] * WB, z - f[1] * WB), 2 * WB); }
   let lastJump = null;
-  function setJump(grade, cls, stat) { const g = $('jGrade'); if (g.textContent !== grade) g.textContent = grade; g.className = cls; setText('jStat', stat); }
+  function setJump(grade, cls, stat) { if (bike !== ME) return; const g = $('jGrade'); if (g.textContent !== grade) g.textContent = grade; g.className = cls; setText('jStat', stat); }
   function land(f) {
     const gp = groundPitch(bike.x, bike.z, f);
     const impact = bike.v * Math.sin(gp) - bike.vy * Math.cos(gp);
@@ -1582,7 +1735,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     bike.vy = lerp(bike.vy, bike.v * Math.tan(gp), 0.45);
     bike.pr *= 0.3;
     if (airT > 0.12) bike.comp = Math.max(bike.comp, clamp(impact / 9, 0.1, 1));
-    if (airT > 0.25 || impact > 4) sfx.land(clamp(impact / 12, 0.1, 1));
+    if (bike === ME && (airT > 0.25 || impact > 4)) sfx.land(clamp(impact / 12, 0.1, 1));
     if (airT > 0.55) cheer(clamp((airT - 0.35) * 0.9, 0.2, 1));
     if (airT > 0.4) {
       let grade = 'Clean landing', cls = 'ok';
@@ -1597,7 +1750,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       else if (diff < -0.4) { grade = 'Nose heavy'; cls = 'bad'; }
       const dist = Math.hypot(bike.x - bike.lx, bike.z - bike.lz);
       const kept = Math.round(100 * (1 - loss));
-      lastJump = { grade, airT, dist, kept };
+      if (bike === ME) lastJump = { grade, airT, dist, kept };
       setJump(grade, cls, `${airT.toFixed(2)} s · ${Math.round(dist * 3.281)} ft · ${kept}%${bike.pop > 0.15 ? ` · preload ${Math.round(bike.pop * 100)}%` : ''}`);
       if (cls !== 'ok' && airT > 0.6) toast(`${grade} · ${airT.toFixed(2)} s air`, 1.6);
     }
@@ -1782,14 +1935,14 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   }
   function poseLimbs(dt) {
     bike.rider.updateMatrix(); bike.torso.updateMatrix(); bike.body.updateMatrixWorld(true);
-    if (mode === 'bike') for (let n = 0; n < 2; n++) for (const q of bike.arms) { // out of reach: the bars pull the rider along, hands never leave the grips
+    if (riding()) for (let n = 0; n < 2; n++) for (const q of bike.arms) { // out of reach: the bars pull the rider along, hands never leave the grips
       vA.set(q.sd * 0.22, 0.5, 0.02).applyMatrix4(bike.torso.matrix).applyMatrix4(bike.rider.matrix);
       bike.grips[q.sd > 0 ? 0 : 1].getWorldPosition(vC); bike.body.worldToLocal(vC); vC.sub(vA);
       const d = vC.length(); if (d > 0.75) { bike.rider.position.addScaledVector(vC, (d - 0.75) / d); bike.rider.updateMatrix(); }
     }
     const lean = -bike.roll, side = Math.sign(lean) || 1;
     for (const q of bike.legs) {
-      q.thigh.visible = q.shin.visible = q.boot.visible = mode === 'bike';
+      q.thigh.visible = q.shin.visible = q.boot.visible = riding();
       // inside foot comes off the peg and skims the ground once the bike is well over
       const want = !bike.air && !bike.crashed && side === q.sd && bike.v > 4 ? sstep(0.3, 0.55, Math.abs(lean)) : 0;
       q.out += (want - q.out) * (1 - Math.exp(-(want > q.out ? 11 : 7) * dt));
@@ -1803,7 +1956,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       q.boot.position.copy(vC); q.boot.position.y -= 0.03; q.boot.position.z += 0.06; q.boot.rotation.set(-0.75 * q.out, 0, 0);
     }
     for (const q of bike.arms) {
-      q.up.visible = q.fore.visible = mode === 'bike';
+      q.up.visible = q.fore.visible = riding();
       vA.set(q.sd * 0.22, 0.5, 0.02).applyMatrix4(bike.torso.matrix).applyMatrix4(bike.rider.matrix);
       bike.grips[q.sd > 0 ? 0 : 1].getWorldPosition(vC); bike.body.worldToLocal(vC);
       vP.set(q.sd, 0.45, -0.2);
@@ -1831,7 +1984,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     bike.stand = lerp(bike.stand, up, 1 - Math.exp(-(up < bike.stand ? 9 : 5) * dt));
     bike.rider.position.y = 0.98 + Math.max(-0.06, bike.stand * 0.2 + bike.bob);
     bike.head.rotation.set(-bike.stand * 0.3, clamp(bike.turnK, -1, 1) * 0.3 * (bike.air ? 0 : 1) - clamp(bike.whip, -1, 1) * 0.35, (bike.crashed ? 0 : clamp(-bike.roll, -0.9, 0.9) - bike.hang * 0.5 + bike.lay - tw) * 0.7); // eyes level, looking through the turn
-    for (const t of bike.front) t.rotation.y = mode === 'bike' ? bike.bars : 0.25;
+    for (const t of bike.front) t.rotation.y = riding() ? bike.bars : 0.25;
     poseLimbs(dt);
     poseSuspension(dt);
     for (const w of bike.wheels) w.rotation.x = bike.spin;
@@ -1842,7 +1995,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       g.rotation.set(-bike.pitch * (1 - t), bike.yaw, bike.crashDir * 1.45 * t);
       return;
     }
-    const parked = mode !== 'bike';
+    const parked = !riding();
     g.position.set(bike.x, (bike.air ? bike.y : Math.max(bike.y, heightAt(bike.x, bike.z))) + ruts.sink + bike.drop, bike.z);
     g.rotation.set(-bike.pitch, bike.yaw + bike.whip, parked ? 0.14 : bike.roll - bike.lay);
     // off the ground everything turns about the shared balance point near the tank, not the bottom of the tires
@@ -1915,6 +2068,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       walker.x = bike.x + f[1] * 1.1; walker.z = bike.z - f[0] * 1.1; walker.yaw = bike.yaw;
       bike.v = 0; mode = 'foot'; sfx.door();
       if (race.lapOn) { race.lapOn = false; race.next = 0; }
+      if (race.run) { race.run = false; toast('You are out of this race. Press Restart for a new one.', 3); }
       if (race.phase === 'gate') { race.phase = 'free'; gate.up = false; }
       viewH = 26;
       hint('walk', 'The excavator is parked in the infield by the dirt pile. Walk over and press X to hop in.', 4);
@@ -1967,7 +2121,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       else trackLap(trackInfo(bike.x, bike.z));
     }
     snd.hyd = exStep(inp, dt, mode === 'ex');
-    poseBike(dt); roostTick(dt, inp); arenaTick(dt);
+    poseBike(dt); rivalsTick(dt); roostTick(dt, inp); arenaTick(dt);
 
     walker.g.visible = mode === 'foot';
     if (mode === 'foot') {
@@ -1995,7 +2149,9 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     else setGauge('Nearest ride', nearest() === 'bike' ? 'Bike' : nearest() === 'ex' ? 'Excavator' : '–', 0);
     const lt = race.lapOn ? simTime - race.lapStart : 0;
     setText('lapTime', fmt(race.lapOn ? lt : 0)); $('lapTime').className = 'laptime' + (race.lapOn ? '' : ' idle');
-    setText('lapNo', race.phase === 'gate' ? 'Practice · gate start' : race.lapOn ? `Lap ${race.lap}` : 'Out lap');
+    const here = order.indexOf(ME), showPos = !race.solo && (race.run || race.phase === 'gate');
+    $('place').hidden = !showPos; if (showPos) { const o = order[here - 1] || order[here + 1], g = o ? Math.abs(o.prog - ME.prog) / Math.max(6, (order[here - 1] ? ME : o).v) : 0; $('place').innerHTML = `<b>${nth(here + 1)}</b><span>of ${order.length}${o && race.run ? `<br>${o.who.name} ${order[here - 1] ? '+' : '-'}${g.toFixed(1)} s` : ''}</span>`; }
+    setText('lapNo', race.phase === 'gate' ? (race.solo ? 'Practice · gate start' : `Race · ${race.len} laps`) : race.run ? `Lap ${Math.min(race.lap, race.len)} of ${race.len}` : race.lapOn ? `Lap ${race.lap}` : 'Out lap');
     setText('lastLap', fmt(race.last)); setText('bestLap', fmt(race.best));
     $('bestLap').className = race.best != null && race.last === race.best ? 'pb' : '';
     let st;
@@ -2083,8 +2239,9 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     mctx.setTransform(S, 0, 0, S, W / 2, W / 2);
     mctx.fillStyle = '#f2b705'; mctx.save(); mctx.translate(ex.x, ex.z); mctx.rotate(-ex.yaw); mctx.fillRect(-1.6, -2.2, 3.2, 4.4); mctx.restore();
     if (mode === 'foot') { mctx.fillStyle = '#1f5fb0'; mctx.beginPath(); mctx.arc(walker.x, walker.z, 1.8, 0, 7); mctx.fill(); }
+    if (!race.solo) for (const R of rivals) { mctx.fillStyle = css(R.who.a); mctx.strokeStyle = '#15130f'; mctx.lineWidth = 0.8; mctx.beginPath(); mctx.arc(R.x, R.z, 2.6, 0, 7); mctx.fill(); mctx.stroke(); }
     const hx = Math.sin(bike.yaw), hz = Math.cos(bike.yaw), p = bike;
-    mctx.fillStyle = '#ff5a1f'; mctx.strokeStyle = '#15130f'; mctx.lineWidth = 0.8;
+    mctx.fillStyle = css(ME.who.a); mctx.strokeStyle = '#fff'; mctx.lineWidth = 0.8;
     mctx.beginPath(); mctx.moveTo(p.x + hx * 4.5, p.z + hz * 4.5); mctx.lineTo(p.x - hx * 2.5 + hz * 2.8, p.z - hz * 2.5 - hx * 2.8); mctx.lineTo(p.x - hx * 2.5 - hz * 2.8, p.z - hz * 2.5 + hx * 2.8); mctx.closePath(); mctx.fill(); mctx.stroke();
   }
   // if frames run slow, trade a little sharpness for smoothness, one step at a time
@@ -2131,7 +2288,18 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     started = true; $('intro').hidden = true; canvas.focus(); sfx.init();
     toGate();
   }
-  $('start').addEventListener('click', begin);
+  $('start').addEventListener('click', () => begin());
+  $('solo').addEventListener('click', () => { race.solo = true; begin(); });
+  $('again').addEventListener('click', () => { toGate(); canvas.focus(); });
+  $('keep').addEventListener('click', () => { race.done = false; $('results').hidden = true; canvas.focus(); });
+  // Swapping riders swaps the two finished models, nothing is rebuilt but the walking figure
+  const LOOK = ['g', 'body', 'wheels', 'rider', 'torso', 'head', 'front', 'grips', 'legs', 'arms', 'frontAxis', 'swing', 'SL', 'id', 'who'];
+  function chooseRider(id) {
+    if (ME.id !== id) { const O = rivals.find(R => R.id === id); for (const k of LOOK) [ME[k], O[k]] = [O[k], ME[k]]; nameTag(O); scene.remove(walker.g); LIV = ME.who; Object.assign(walker, makeRider(scene)); walker.g.visible = false; ME.g.visible = true; lineUp(); poseBike(0.016); }
+    try { localStorage.setItem('moto-ruts-rider', id); } catch (e) { }
+    $('pickJJ').setAttribute('aria-pressed', id === 'jj'); $('pickJosh').setAttribute('aria-pressed', id === 'josh'); lastMode = ''; setMode(mode);
+  }
+  $('pickJJ').addEventListener('click', () => chooseRider('jj')); $('pickJosh').addEventListener('click', () => chooseRider('josh'));
   $('gateBtn').addEventListener('click', () => { if (!started) return; toGate(); canvas.focus(); });
   function setRuts(on) { ruts.on = on; U.rutOn.value = on ? 1 : 0; ruts.sink = 0; setText('rutBtn', 'Ruts: ' + (on ? 'on' : 'off')); toast(on ? 'Ruts on.' : 'Ruts off: smooth dirt, same bike.', 1.8); canvas.focus(); }
   $('rutBtn').addEventListener('click', () => setRuts(!ruts.on));
@@ -2160,7 +2328,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     const inp = readInput();
     if (!started && inp.start) begin();
     if (started) step(dt, inp);
-    else poseBike(dt);
+    else { poseBike(dt); for (const R of rivals) asRider(R, () => poseBike(dt)); }
     updateChunks();
     if (toastTimer > 0) { toastTimer -= dt; if (toastTimer <= 0) $('toast').hidden = true; }
     if (started) { saveT -= dt; if (saveT <= 0) { saveT = 10; if (edited) save(); } }
@@ -2174,6 +2342,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   const saved = readSave();
   if (saved && saved.v === 1) applySave(saved);
   buildStatics();
+  makeRivals(); chooseRider(pick);
   toGate();
   race.phase = 'gate';
   exStep({}, 0.016, false);
@@ -2181,7 +2350,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   setMode('bike'); setGauge('Speed', '0 mph', 0);
   if (race.best != null) setText('bestLap', fmt(race.best));
   camY = bike.y;
-  window.__mtb = { bike, ex, walker, race, trackInfo, trackPose, JUMPS, BERMS, TL, step: (dt, i) => step(dt, i), setForced: f => { forced = f; }, begin, get mode() { return mode; }, set mode(m) { mode = m; }, heightAt, sand, ruts, rutH, rutAt, wearTrack, setRuts, renderer, scene, THREE, sky, sus, blocks, airU, cheer, pace, keepPace, camera: updateCamera };
+  window.__mtb = { bike: ME, rivals, order: () => order, chooseRider, lineUp, toGate, RIDERS, ex, walker, race, trackInfo, trackPose, JUMPS, BERMS, TL, step: (dt, i) => step(dt, i), setForced: f => { forced = f; }, begin, get mode() { return mode; }, set mode(m) { mode = m; }, heightAt, sand, ruts, rutH, rutAt, wearTrack, setRuts, renderer, scene, THREE, sky, sus, blocks, airU, cheer, pace, keepPace, camera: updateCamera };
   requestAnimationFrame(frame);
 })();
 </script>
