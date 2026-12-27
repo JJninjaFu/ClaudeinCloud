@@ -14,6 +14,7 @@ Experimenting w Claude in the cloud! Woot!
 | Survivin' Skydivin' | [`survivin-skydivin/`](survivin-skydivin/index.html) | Solo skydiving survival. Exit the plane on the green light, fly through rings in freefall, pull by 3,500 ft, then deal with what opens: line twists (kick out), streamers, pilot chute in tow and lineovers (cut away, pull the reserve). Wind, geese, other jumpers, trees, a pond and power lines. Flare and land on the X. Three jumps: Fun Jump, Cloud Hopper, Sunset Load. |
 | Funnin' N Gunnin' | [`funnin-n-gunnin/`](funnin-n-gunnin/index.html) | Isometric army battle in the spirit of Running With Rifles, with Foxhole-style dirt. Red vs Blue, 25 soldiers a side (bots fill in around 1 to 4 players). Hold control points to bleed the other side's tickets. Every explosion leaves a crater, you can dig your own foxhole, and walls crumble block by block. Each side has 2 jeeps, an APC and a tank that bots crew and drive; hop in, take the gun, or steal the enemy's. |
 | Mineral Fork | [`mineral-fork/`](mineral-fork/index.html) | Dirt bike hillclimb based on the brothers' Big Cottonwood ride: roll off the tailgate, climb the Trail 1154 switchbacks and the red scree pitch (Day 1), then the Red Face hillclimb (Day 2). Feather the throttle and work your body position or you spin out, slide back or loop out. |
+| Moto Track Builder | [`moto-track-builder/`](moto-track-builder/index.html) | Motocross practice day on a 1,355 ft loop: jumps, berms and whoops made of real dirt. Hop off, reshape anything with the excavator, then ride what you built. The rider countersteers: a quick push the wrong way tips the bike, the lean makes it turn, and the inside foot comes out. |
 | Pool Dig | [`pool-dig/`](pool-dig/index.html) | Excavator sim: dig a 33 × 16 ft backyard pool to grade (3 ft shallow to 6 ft deep), load the dump truck, and don't cut the sprinkler line. |
 | Dig & Pour | [`foundation/`](foundation/index.html) | Foundation phase on the same downtown lot: dig a 33 × 33 ft basement 20 ft deep with a big laser-guided excavator (two haul trucks take turns), watch the rebar mat go in, then pump a 3 ft concrete mat. |
 | Topping Out | [`topping-out/`](topping-out/index.html) | Steel erection on a downtown lot: fly columns, beams and decks from the laydown yard and build a frame floor by floor. Default gantry crane (no swing, climbs with the building) or a swinging tower crane. Four floors tops out the job. |
@@ -73,6 +74,11 @@ The root `index.html` is a game menu for GitHub Pages. Each game is one self-con
 - **Classes:** Rifleman, Gunner (100-round belt, pins people down), Sniper (one-shot rifle, camera pulls out toward where you aim), Rocket (5 rockets that flatten walls, pistol when empty). Grenades and rockets refill while you stand on a point your side holds.
 - **Play with friends (up to 4):** *Play with friends*, enter your name, *Host a battle* and send the 4-letter code, or type a code and *Join*. Everyone picks Red or Blue in the lobby (2v2, co-op, anything), bots fill both armies to 25. Friends can join a battle already in progress.
 
+### Moto Track Builder controls
+- **Bike:** W gas · S brake · A/D steer (the rider does the countersteering for you) · up/down arrows lean forward and back · R back on track · X hop off when slow
+- **Excavator:** WASD tracks · Q/E swing · T/G reach · Space scoop, then dump · hold R to smooth and pack · X hop out
+- **Phone:** left stick steers, gas and brake; right stick leans the rider, or swings and reaches in the excavator
+
 ### Mineral Fork controls
 - **Phone:** left stick steers (left/right) and shifts your body forward/back (up/down), slide up the **GAS** strip for more throttle, **BRAKE** button.
 - **Keyboard:** W gas (hold Shift to feather at half) · S/Space brake · A/D or ←/→ steer · ↑/↓ body forward/back · R pick the bike up · C camera (chase, buddy filming, helmet) · P pause · M sound
@@ -102,5 +108,5 @@ One downtown lot, played start to finish: wrecking-ball demolition → clear rub
 ## Ideas list
 - Skydivin' 2: bigger ways (8-way with bots), more formations, video judge replay, wingsuit mode
 - Pool Dig: pour the base and set forms, more yards (tight side access, a tree in the way, rock)
-- Moto Track Builder: dirt bike tracks and ruts in the dirt
+- Moto Track Builder: ruts that form where you ride, friends, countersteering for Mineral Fork
 - Funnin' N Gunnin' v3: helicopters, artillery and anti-air call-ins unlocked by rank.
