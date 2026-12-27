@@ -311,7 +311,9 @@ import * as THREE from 'three';
       if (dp < PILE.r) { sand[i] += PILE.h * (1 - Math.pow(dp / PILE.r, 1.6)) * (0.94 + 0.12 * rnd[i]); packed[i] = 0; }
     }
   }
+  const DEEP = 1.5; // metres you can dig below the native ground: sand[i] goes negative in a hole
   const hAt = i => ground[i] + sand[i];
+  const avail = (i, j) => sand[i] > 0.001 ? sand[i] : sand[j] < -0.02 ? Math.max(0, sand[i] + DEEP) : 0; // dirt that can slide from i to j: loose dirt, or the wall of a hole
   function heightAt(x, z) {
     const fx = clamp((x + HW) / CS, 0, N - 0.001), fz = clamp((z + HW) / CS, 0, N - 0.001);
     const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
@@ -385,7 +387,7 @@ import * as THREE from 'three';
     if (bike.air || bike.crashed || !ruts.on || Math.abs(bike.v) < 0.6) { trail.on = false; return; }
     if (!trail.on || Math.hypot(x - trail.x, z - trail.z) > 3) { trail.x = x; trail.z = z; trail.on = true; return; }
     const d = Math.hypot(x - trail.x, z - trail.z), n = Math.floor(d / 0.11); if (!n) return;
-    const f = bfwd(), l = [f[1], -f[0]], hard = Math.min(1, Math.abs(bike.roll) / 0.7), grass = !trk[cellAt(x, z)] && sand[cellAt(x, z)] < 0.05;
+    const f = bfwd(), l = [f[1], -f[0]], hard = Math.min(1, Math.abs(bike.roll) / 0.7), grass = !trk[cellAt(x, z)] && Math.abs(sand[cellAt(x, z)]) < 0.05;
     const spin = inp.thr * (1 - bike.v / VMAX), k = grass ? 0.35 : 1, lim = (0.07 + 0.15 * hard + 0.04 * Math.max(spin, inp.brk)) * k;
     const dig = (0.012 + 0.03 * hard + 0.016 * spin + 0.012 * inp.brk + bike.comp * 0.03) * k, out = -Math.sign(bike.turnK) * hard;
     const ux = (x - trail.x) / d, uz = (z - trail.z) / d;
@@ -422,11 +424,10 @@ import * as THREE from 'three';
     const REPOSE = 0.55; // per 0.5 m cell: dirt stands up to about 48 degrees
     for (let it = 0; it < iters; it++) for (let iz = z0; iz <= z1; iz++) for (let ix = x0; ix <= x1; ix++) {
       const i = idx(ix, iz);
-      if (sand[i] <= 0.001) continue;
       let hi = hAt(i);
       for (const j of [i - 1, i + 1, i - V, i + V]) {
         const diff = hi - hAt(j);
-        if (diff > REPOSE) { const m = Math.min(sand[i], (diff - REPOSE) * 0.25); sand[i] -= m; sand[j] += m; packed[j] = 0; hi -= m; }
+        if (diff > REPOSE) { const m = Math.min(avail(i, j), (diff - REPOSE) * 0.25); if (m <= 0) continue; sand[i] -= m; sand[j] += m; packed[j] = 0; hi -= m; }
       }
     }
   }
@@ -439,10 +440,10 @@ import * as THREE from 'three';
   }
   function scoop(cx, cz, r, maxVol) {
     const takes = []; let sum = 0;
-    eachIn(cx, cz, r, (i, d) => { if (sand[i] <= 0) return; const t = Math.min(sand[i], 0.75 * (1 - d / r)); if (t > 0) { takes.push([i, t]); sum += t * CA; } });
+    eachIn(cx, cz, r, (i, d) => { const t = Math.min(sand[i] + DEEP, 0.75 * (1 - d / r)); if (t > 0) { takes.push([i, t]); sum += t * CA; } });
     if (sum < 0.08) return 0;
     const k = Math.min(1, maxVol / sum);
-    for (const [i, t] of takes) { sand[i] = Math.max(0, sand[i] - t * k); packed[i] = 0; }
+    for (const [i, t] of takes) { sand[i] = Math.max(-DEEP, sand[i] - t * k); packed[i] = 0; }
     relax(cx, cz, r + 2.5, 4); markRegion(cx, cz, r + 3.5); rutArea(cx, cz, r + 0.8, 0.1); edited = true;
     return sum * k;
   }
@@ -453,10 +454,10 @@ import * as THREE from 'three';
     for (let it = 0; it < 2; it++) for (const i of cells) {
       for (const j of [i - 1, i + 1, i - V, i + V]) {
         const diff = hAt(i) - hAt(j);
-        if (diff > 0.02 && sand[i] > 0) { const m = Math.min(sand[i], diff * 0.14); sand[i] -= m; sand[j] += m; }
+        if (diff > 0.02) { const m = Math.min(avail(i, j), diff * 0.14); sand[i] -= m; sand[j] += m; }
       }
     }
-    for (const i of cells) if (sand[i] > 0.02) packed[i] = 1;
+    for (const i of cells) if (Math.abs(sand[i]) > 0.02) packed[i] = 1;
     markRegion(cx, cz, r + 1); rutArea(cx, cz, r, 0.86); edited = true;
   }
 
@@ -474,7 +475,7 @@ import * as THREE from 'three';
 
   const chase = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
   const iso = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 500);
-  let viewH = 26, az = Math.PI / 4, camYaw = 0, camY = 0;
+  let viewH = 26, az = Math.PI / 4, camYaw = 0, camY = 0, camD = 6.4;
   const camT = new THREE.Vector3();
 
   const SUN = new THREE.Vector3(0.62, 0.52, 0.36).normalize(); // late afternoon, low enough to rake across the ruts
@@ -518,7 +519,7 @@ import * as THREE from 'three';
     for (let iz = 0; iz < V; iz++) for (let ix = 0; ix < V; ix++) {
       const i = idx(ix, iz), k = i * 4, xa = Math.max(0, ix - 1), xb = Math.min(N, ix + 1), za = Math.max(0, iz - 1), zb = Math.min(N, iz + 1);
       gRaw[k] = half(hRaw[i]); gRaw[k + 1] = half((hRaw[idx(xb, iz)] - hRaw[idx(xa, iz)]) / ((xb - xa) * CS)); gRaw[k + 2] = half((hRaw[idx(ix, zb)] - hRaw[idx(ix, za)]) / ((zb - za) * CS));
-      mRaw[k] = trk[i] || sand[i] > 0.04 ? 255 : 0; mRaw[k + 1] = sand[i] > 0.05 && !packed[i] ? 255 : 0;
+      mRaw[k] = trk[i] || Math.abs(sand[i]) > 0.04 ? 255 : 0; mRaw[k + 1] = Math.abs(sand[i]) > 0.05 && !packed[i] ? 255 : 0;
       mRaw[k + 2] = trk[i] && Math.abs(cellS[i] - FINISH_S) < 0.45 ? 255 : 0; mRaw[k + 3] = 255;
     }
     hTex.needsUpdate = gTex.needsUpdate = mTex.needsUpdate = true;
@@ -685,7 +686,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   function plantTufts() {
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
     if (!tufts.at.length) tufts.fill();
-    tufts.at.forEach(([x, z, a, k], i) => { const s = sand[cellAt(x, z)] > 0.04 ? 0 : k; m4.compose(p.set(x, heightAt(x, z) - 0.01, z), q.setFromAxisAngle(Y, a), sc.set(s, s, s)); tufts.im.setMatrixAt(i, m4); });
+    tufts.at.forEach(([x, z, a, k], i) => { const s = Math.abs(sand[cellAt(x, z)]) > 0.04 ? 0 : k; m4.compose(p.set(x, heightAt(x, z) - 0.01, z), q.setFromAxisAngle(Y, a), sc.set(s, s, s)); tufts.im.setMatrixAt(i, m4); });
     tufts.im.instanceMatrix.needsUpdate = true;
   }
 
@@ -700,7 +701,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   })();
   const rM = new THREE.Matrix4(), rQ = new THREE.Quaternion(), rP = new THREE.Vector3(), rS = new THREE.Vector3();
   function roostTick(dt, inp) {
-    const dirt = trk[cellAt(bike.x, bike.z)] || sand[cellAt(bike.x, bike.z)] > 0.05;
+    const dirt = trk[cellAt(bike.x, bike.z)] || Math.abs(sand[cellAt(bike.x, bike.z)]) > 0.05;
     const go = mode === 'bike' && !bike.air && !bike.crashed && dirt && bike.v > 1.5 ? clamp(inp.thr * (1.15 - bike.v / VMAX) + Math.abs(bike.roll) * 0.7 * (0.3 + inp.thr) + bike.comp * 0.5, 0, 1.4) : 0;
     const f = bfwd(), l = [f[1], -f[0]], out = -Math.sign(bike.turnK) * Math.abs(bike.roll), rx = bike.x - f[0] * 0.95, rz = bike.z - f[1] * 0.95;
     roost.acc += go * dt * (LOW ? 55 : 130); roost.dacc += go * dt * (LOW ? 8 : 16);
@@ -1620,7 +1621,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     if (!bike.air) {
       const gp = groundPitch(bike.x, bike.z, f); bike.gp = gp;
       const ci = cellAt(bike.x, bike.z);
-      const loose = sand[ci] > 0.05 && !packed[ci], grass = !trk[ci] && sand[ci] < 0.05;
+      const loose = Math.abs(sand[ci]) > 0.05 && !packed[ci], grass = !trk[ci] && Math.abs(sand[ci]) < 0.05;
       const vmax = grass ? 14 : loose ? 16 : VMAX;
       const thr = engine.on ? inp.thr : 0;
       let a = thr * 14.5 * Math.max(0, 1 - (bike.v / vmax) ** 2) * (1 - 0.35 * sstep(0.2, 0.8, bike.pitch - gp));
@@ -1840,7 +1841,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
         if (ex.bucket <= 0) {
           const got = scoop(px, pz, 1.7, 2.6);
           if (got > 0.05) { ex.bucket = got; sfx.crunch(); }
-          else toast('Nothing to scoop there. Put the yellow ring on dirt: the pile, a jump or a berm.', 2.4);
+          else toast('That is as deep as it goes here. Move the yellow ring over a bit.', 2.4);
         } else { deposit(px, pz, ex.bucket, 1.5); ex.bucket = 0; sfx.crunch(); }
       }
       if (ex.anim >= 1) ex.anim = -1;
@@ -1997,8 +1998,10 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       const target = bike.crashed ? camYaw : bike.yaw;
       camYaw += wrapA(target - camYaw) * (1 - Math.exp(-4 * dt));
       const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+      if (bike.air) camY += bike.vy * dt * 0.88; // move with the bike so it never drops off the bottom of the screen on the way down
+      camD = lerp(camD, bike.air && bike.airT > 0.35 ? 7.8 : 6.4, 1 - Math.exp(-3 * dt));
       camY = lerp(camY, bike.y, 1 - Math.exp(-(bike.air ? 5.5 : 8) * dt));
-      let px = bike.x - fx * 6.4, pz = bike.z - fz * 6.4, py = camY + 2.7;
+      let px = bike.x - fx * camD, pz = bike.z - fz * camD, py = camY + 2.7 + (camD - 6.4) * 0.35;
       py = Math.max(py, heightAt(px, pz) + 1.2);
       chase.position.set(px, py, pz);
       chase.lookAt(bike.x + fx * 3, camY + 1.0, bike.z + fz * 3);
@@ -2143,7 +2146,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   setMode('bike'); setGauge('Speed', '0 mph', 0);
   if (race.best != null) setText('bestLap', fmt(race.best));
   camY = bike.y;
-  window.__mtb = { bike, ex, walker, race, trackInfo, trackPose, JUMPS, BERMS, TL, step: (dt, i) => step(dt, i), setForced: f => { forced = f; }, begin, get mode() { return mode; }, set mode(m) { mode = m; }, heightAt, sand, ruts, rutH, rutAt, wearTrack, setRuts, renderer, scene, THREE, sky, sus, blocks, airU, cheer, pace, keepPace };
+  window.__mtb = { bike, ex, walker, race, trackInfo, trackPose, JUMPS, BERMS, TL, step: (dt, i) => step(dt, i), setForced: f => { forced = f; }, begin, get mode() { return mode; }, set mode(m) { mode = m; }, heightAt, sand, ruts, rutH, rutAt, wearTrack, setRuts, renderer, scene, THREE, sky, sus, blocks, airU, cheer, pace, keepPace, camera: updateCamera };
   requestAnimationFrame(frame);
 })();
 </script>
