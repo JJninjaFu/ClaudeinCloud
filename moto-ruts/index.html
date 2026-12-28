@@ -106,6 +106,11 @@
   .touch #touch{display:block}
   .stick{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(244,239,230,.5);background:rgba(20,18,14,.28);pointer-events:none}
   .stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,210,31,.9);box-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .gasbar{position:absolute;left:calc(env(safe-area-inset-left, 0px) + 26px);bottom:14px;width:66px;height:min(210px, calc(100% - 100px));border-radius:14px;border:2px solid rgba(244,239,230,.55);background:rgba(20,18,14,.4);overflow:hidden;pointer-events:none;font-family:var(--display);font-weight:800;text-transform:uppercase;text-align:center;letter-spacing:.04em;color:#f4efe6}
+  .gasbar i{position:absolute;left:0;right:0;bottom:24%;height:0;background:linear-gradient(0deg,#ffd21f,#ff5a1f)}
+  .gasbar b{position:absolute;left:0;right:0;top:8px;font-size:17px;text-shadow:0 1px 3px #000}
+  .gasbar em{position:absolute;left:0;right:0;bottom:0;height:24%;display:grid;place-items:center;font-style:normal;font-size:14px;background:rgba(190,40,30,.55);border-top:2px solid rgba(244,239,230,.55)}
+  .gasbar.brk em{background:#e0301f}
   .stick.cam i{background:rgba(244,239,230,.85)}
   .stick.idle{opacity:.45}
   .stick.idle i{transform:none!important}
@@ -140,7 +145,8 @@
   .touch .laptime{font-size:20px}
   .touch .splits,.touch .status{font-size:11px}
   .touch .jump b{font-size:14px}
-  .touch .minimap{display:block;top:8px;bottom:auto;right:auto;left:50%;transform:translateX(-50%);width:80px;height:80px}
+  .touch .minimap{display:block;top:8px;bottom:auto;right:auto;left:calc(max(16px, env(safe-area-inset-left, 0px)) + 186px);width:60px;height:60px;opacity:.85}
+  .touch .rig{width:176px;min-width:0;max-width:none}
   .touch .bottom{padding-left:180px;padding-right:330px}
   .rotate{z-index:5;background:rgba(15,13,10,.94)}
   .rotate .card-body{justify-items:center;text-align:center}
@@ -151,7 +157,7 @@
 
 <div id="app">
   <canvas id="c" tabindex="0"></canvas>
-  <div id="touch"><div class="stick" id="stickL" hidden><i></i></div><div class="stick cam" id="stickR" hidden><i></i></div></div>
+  <div id="touch"><div class="gasbar" id="gasBar" hidden><i id="gasFill"></i><b>Gas</b><em>Brake</em></div><div class="stick" id="stickL" hidden><i></i></div><div class="stick cam" id="stickR" hidden><i></i></div></div>
   <div class="hud">
     <div class="hud-top">
       <section class="panel rig">
@@ -183,7 +189,7 @@
             <button class="btn" id="rutBtn" type="button">Ruts: on</button>
             <button class="btn" id="groomBtn" type="button">Groom</button>
           </div>
-          <div class="build" style="margin-top:6px;font-size:11px;opacity:.7">Build 9 · rider moves in the air</div>
+          <div class="build" style="margin-top:6px;font-size:11px;opacity:.7">Build 10 · gas bar, whoops, sounds</div>
         </div>
       </section>
     </div>
@@ -207,20 +213,20 @@
 
   <div class="overlay" id="intro">
     <div class="card"><div class="card-body">
-      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 9</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
+      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 10</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
       <h1>Moto Track <em>Builder</em></h1>
       <div class="row">
         <div class="who" role="group" aria-label="Pick your rider"><button id="pickJJ" type="button">#69 JJ</button><button id="pickJosh" type="button">#27 JOSH</button></div>
         <button class="big" id="start" type="button">Race</button>
         <button class="ghost" id="solo" type="button">Practice alone</button>
       </div>
-      <p>The dirt ruts up as you ride: every lap cuts your line deeper, and the rut walls hold you through the corner. The track is mostly built: a start gate, tabletops, a double, berms and a whoop section. <b>Race three laps</b> against riders on the same dirt you are: dig a new jump and they have to ride it too. The excavator is parked in the infield with a pile of fresh dirt. Hop off, reshape the jumps, then ride what you built. Land with the bike matched to the downslope and you keep your speed. <b>Whip it:</b> hold the stick over in the air and let go before you land. <b>Scrub:</b> lean forward and steer as you leave the lip to stay low. <b>Preload:</b> lean forward up the face, then snap back at the lip for more height. <b>Backflip:</b> preload, keep holding back, then let go as you come around. <b>Full gas lifts the front</b>; lean back too long and it loops out, lean forward to keep it down. Steer into a corner and watch the bars: the rider countersteers, a quick push the wrong way that drops the bike into its lean.</p>
+      <p>The dirt ruts up as you ride: every lap cuts your line deeper, and the rut walls hold you through the corner. The track is mostly built: a start gate, tabletops, a double, berms and a whoop section. <b>Race three laps</b> against riders on the same dirt you are: dig a new jump and they have to ride it too. The excavator is parked in the infield with a pile of fresh dirt. Hop off, reshape the jumps, then ride what you built. Land with the bike matched to the downslope and you keep your speed. <b>Whip it:</b> hold the stick over in the air and let go before you land. <b>Scrub:</b> steer hard right at the lip to stay low. <b>Preload:</b> lean forward up the face, then snap back at the lip for more height. <b>Backflip:</b> preload, keep holding back, then let go as you come around. <b>Full gas lifts the front</b>; lean back too long and it loops out, lean forward to keep it down. Steer into a corner and watch the bars: the rider countersteers, a quick push the wrong way that drops the bike into its lean.</p>
       <div class="ctl">
         <div><b>Bike</b><span>W throttle · S brake · A/D steer · ↑/↓ lean forward and back · R back on track · X hop off</span></div>
         <div><b>Excavator</b><span>WASD tracks · Q/E swing · T/G reach · Space scoop, then dump · hold R to smooth · X hop out</span></div>
         <div><b>Controller</b><span>RT/LT throttle and brake · left stick steer and lean · A scoop · X smooth · Y hop · B reset</span></div>
       </div>
-      <p class="small">On a phone: left thumb steers (push up for gas, down to brake), right thumb leans the rider. In the excavator the right thumb swings and reaches. Your track edits and best lap save in this browser; ruts start fresh each visit.</p>
+      <p class="small">On a phone: left thumb works the gas bar (higher is more gas, the red foot brakes). Right thumb is the rider: side to side steers and whips, up and down leans. In the excavator the right thumb swings and reaches. Your track edits and best lap save in this browser; ruts start fresh each visit.</p>
     </div></div>
   </div>
 
@@ -1138,7 +1144,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     for (const r of ex.rams) { vA.copy(r.a); r.A.localToWorld(vA); ex.swingG.worldToLocal(vA); vB.copy(r.b); r.B.localToWorld(vB); ex.swingG.worldToLocal(vB); vP.lerpVectors(vA, vB, 0.58); setBone(r.barrel, vA, vP); setBone(r.rod, vA, vB); }
   }
 
-  const newState = () => ({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, stand: 0, crashed: false, crashT: 0, spin: 0, gp: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, whipMax: 0, squat: 0, up0: 0, rough: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0 });
+  const newState = () => ({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, stand: 0, crashed: false, crashT: 0, spin: 0, gp: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, whipMax: 0, squat: 0, up0: 0, rough: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0, calm: 0, flick: 0 });
   const pick = (() => { try { return localStorage.getItem('moto-ruts-rider') === 'josh' ? 'josh' : 'jj'; } catch (e) { return 'jj'; } })();
   function makeRacer(id) { LIV = RIDERS[id]; const R = Object.assign(newState(), makeBike(), { id, who: RIDERS[id] }); LIV = RIDERS[pick]; return R; }
   let bike = makeRacer(pick); const ME = bike; // rivals borrow `bike` for their own step through asRider()
@@ -1366,7 +1372,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       const lx = dzn(p.axes[0] || 0), ly = dzn(p.axes[1] || 0), rx = dzn(p.axes[2] || 0), ry = dzn(p.axes[3] || 0);
       inp.thr += b(7); inp.brk += b(6);
       inp.turn += -lx; inp.fwd += -ly + b(7) - b(6);
-      if (mode === 'bike') inp.lean += ly + ry;
+      if (mode === 'bike') { inp.lean += ly + ry; if (bike.air) inp.turn += -rx; } // either stick whips
       else if (mode === 'ex') { inp.swing += -rx + b(4) - b(5); inp.reach += -ry; }
       else { inp.cam += -rx; if (ry) viewH = clamp(viewH * (1 + ry * 0.025), 12, 70); }
       if (b(2) > 0.5) inp.smooth = true;
@@ -1380,7 +1386,10 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     }
     if (touch.on) {
       if (mode === 'bike') {
-        inp.turn += -touch.lx; inp.thr += clamp(-touch.ly / 0.6, 0, 1); inp.brk += clamp(touch.ly / 0.6, 0, 1); inp.lean += touch.ry;
+        // left thumb is only gas and brake, right thumb is the rider: side to side steers and whips, up and down leans.
+        // Leaning needs a clear push, so a hard turn never tips the bike back or forward by accident.
+        inp.thr += touch.gas; inp.brk += touch.brk; inp.turn += -clamp(touch.rx / 0.85, -1, 1);
+        inp.lean += Math.sign(touch.ry) * clamp((Math.abs(touch.ry) - 0.32) / 0.42, 0, 1);
       } else {
         inp.fwd += -touch.ly; inp.turn += -touch.lx;
         if (mode === 'ex') { inp.swing += -touch.rx; inp.reach += -touch.ry; }
@@ -1408,7 +1417,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   const fmt = t => { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
 
   // ================= Touch =================
-  const touch = { on: false, L: null, R: null, lx: 0, ly: 0, rx: 0, ry: 0, act: false, hop: false, smooth: false };
+  const touch = { on: false, L: null, R: null, lx: 0, ly: 0, rx: 0, ry: 0, act: false, hop: false, smooth: false, gas: 0, brk: 0 };
   const STICK_R = 56;
   function enableTouch() {
     if (touch.on) return;
@@ -1426,6 +1435,15 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     const el = stickEl(k), x = k === 'L' ? 96 : innerWidth - 96, y = innerHeight - 92;
     el.style.left = x + 'px'; el.style.top = y + 'px'; el.firstChild.style.transform = ''; el.classList.add('idle'); el.hidden = false;
   }
+  // The gas bar: put your thumb anywhere on the left half. The higher it is on the bar, the more gas; the red foot of the bar brakes.
+  function gasAt(y) {
+    const b = $('gasBar').getBoundingClientRect(), f = clamp((b.bottom - y) / b.height, 0, 1);
+    touch.brk = clamp((0.24 - f) / 0.14, 0, 1); touch.gas = clamp((f - 0.28) / 0.6, 0, 1);
+  }
+  function showGas() {
+    const on = mode === 'bike'; $('gasBar').hidden = !on; $('stickL').hidden = on; if (!on) touch.gas = touch.brk = 0;
+    $('gasFill').style.height = (touch.gas * 76).toFixed(1) + '%'; $('gasBar').classList.toggle('brk', touch.brk > 0);
+  }
   function checkRotate() { if (touch.on) { if (!touch.L) stickHome('L'); if (!touch.R) stickHome('R'); } $('rotate').hidden = !(touch.on && innerHeight > innerWidth); }
   addEventListener('resize', checkRotate);
   addEventListener('touchstart', enableTouch, { passive: true });
@@ -1433,6 +1451,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   document.addEventListener('gesturestart', e => e.preventDefault());
   const layer = $('touch');
   function moveStick(k, e) {
+    if (k === 'L' && mode === 'bike') { gasAt(e.clientY); showGas(); return; }
     const s = touch[k]; s.x = e.clientX; s.y = e.clientY;
     let dx = s.x - s.x0, dy = s.y - s.y0, d = Math.hypot(dx, dy);
     if (d > STICK_R) { s.x0 = s.x - dx / d * STICK_R; s.y0 = s.y - dy / d * STICK_R; dx = s.x - s.x0; dy = s.y - s.y0; }
@@ -1452,7 +1471,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     stickEl(k).classList.remove('idle'); moveStick(k, e); sfx.init(); e.preventDefault();
   });
   layer.addEventListener('pointermove', e => { for (const k of ['L', 'R']) if (touch[k] && touch[k].id === e.pointerId) moveStick(k, e); });
-  const endStick = e => { for (const k of ['L', 'R']) if (touch[k] && touch[k].id === e.pointerId) { touch[k] = null; stickHome(k); if (k === 'L') touch.lx = touch.ly = 0; else touch.rx = touch.ry = 0; } };
+  const endStick = e => { for (const k of ['L', 'R']) if (touch[k] && touch[k].id === e.pointerId) { touch[k] = null; stickHome(k); if (k === 'L') touch.lx = touch.ly = touch.gas = touch.brk = 0; else touch.rx = touch.ry = 0; } };
   layer.addEventListener('pointerup', endStick); layer.addEventListener('pointercancel', endStick);
   function holdBtn(id, down, up) {
     const b = $(id);
@@ -1471,13 +1490,14 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   }
   function updateTouchUI() {
     if (!touch.on) return;
+    showGas();
     if (mode === 'bike') { setBtn('tbHop', Math.abs(bike.v) < 3 && !bike.air && !bike.crashed ? 'Hop off' : null); setBtn('tbAct', 'Reset'); setBtn('tbSmooth', null); }
     else if (mode === 'ex') { setBtn('tbHop', 'Hop out'); setBtn('tbAct', ex.bucket > 0 ? 'Dump' : 'Scoop'); setBtn('tbSmooth', 'Smooth'); }
     else { const n = nearest(); setBtn('tbHop', n ? (n === 'bike' ? 'Ride' : 'Hop in') : null); setBtn('tbAct', null); setBtn('tbSmooth', null); }
   }
 
   const KEYS = {
-    bike: [['W / RT', 'Throttle'], ['S / LT', 'Brake'], ['A / D', 'Steer'], ['↑ / ↓', 'Lean forward / back'], ['A / D in air', 'Whip, let go to straighten'], ['↑ + A / D at lip', 'Scrub low'], ['↑ then ↓ at lip', 'Preload: more pop, faster flip'], ['Hold ↓ in air', 'Backflip, let go to land'], ['R / B', 'Back on the track'], ['X / Y', 'Hop off (when slow)']],
+    bike: [['W / RT', 'Throttle'], ['S / LT', 'Brake'], ['A / D', 'Steer'], ['↑ / ↓', 'Lean forward / back'], ['A / D in air', 'Whip, let go to straighten'], ['A / D flick at lip', 'Scrub low'], ['↑ then ↓ at lip', 'Preload: more pop, faster flip'], ['Hold ↓ in air', 'Backflip, let go to land'], ['R / B', 'Back on the track'], ['X / Y', 'Hop off (when slow)']],
     ex: [['WASD', 'Drive the tracks'], ['Q / E', 'Swing the cab'], ['T / G', 'Reach out / in'], ['Space', 'Scoop, then dump'], ['Hold R', 'Smooth and pack dirt'], ['X / Y', 'Hop out']],
     foot: [['WASD', 'Walk'], ['X / Y', 'Hop on the bike or excavator'], ['Z / C', 'Rotate view'], ['Wheel', 'Zoom']]
   };
@@ -1495,7 +1515,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
 
   // ================= Sound =================
   const sfx = (() => {
-    let ac = null, master, noiseBuf, muted = false;
+    let ac = null, master, noiseBuf, muted = false, cheerT = 0;
     const n = {};
     function noiseSrc() { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; s.start(); return s; }
     function gain(v, to) { const g = ac.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }
@@ -1533,11 +1553,11 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       set(n.dirtOut.gain, s.dirt * 0.2, 0.06);
       master.gain.value = muted ? 0 : 0.55;
     }
-    function burst(freq, q, dur, vol, type = 'bandpass') {
+    function burst(freq, q, dur, vol, type = 'bandpass', delay = 0) {
       if (!ac || muted) return;
-      const t = ac.currentTime, g = gain(0, master), f = filt(type, freq, q, g);
+      const t = ac.currentTime + delay, g = gain(0, master), f = filt(type, freq, q, g);
       const s = ac.createBufferSource(); s.buffer = noiseBuf; s.connect(f); s.start(t, Math.random()); s.stop(t + dur + 0.05);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.015, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
     }
     function tone(f0, f1, dur, vol, type = 'sine', delay = 0) {
       if (!ac || muted) return;
@@ -1548,7 +1568,12 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     return {
       init, update,
       kick() { tone(70, 140, 0.25, 0.35, 'sawtooth'); burst(400, 1, 0.2, 0.15); },
-      land(k) { tone(90, 40, 0.22, 0.2 + 0.45 * k); burst(500, 0.8, 0.25, 0.15 + 0.35 * k); },
+      // tires thump into dirt, the forks clunk at the bottom of their travel, then a few clods patter down
+      land(k) {
+        tone(105, 38, 0.13 + 0.07 * k, 0.35 + 0.5 * k); burst(210, 0.9, 0.07, 0.5 + 0.5 * k, 'lowpass');
+        if (k > 0.3) tone(240, 130, 0.045, 0.10 * k, 'square', 0.03);
+        for (let i = 0; i < 2 + 6 * k; i++) burst(900 + Math.random() * 1500, 3, 0.02 + Math.random() * 0.02, 0.10 * k * (0.4 + Math.random()), 'bandpass', 0.05 + Math.random() * 0.2);
+      },
       crash() { tone(120, 40, 0.4, 0.6); burst(900, 0.6, 0.6, 0.5); burst(2400, 0.7, 0.3, 0.2); },
       crunch() { burst(700, 0.8, 0.45, 0.45); burst(2200, 0.6, 0.2, 0.12); },
       clank() { tone(300, 120, 0.25, 0.4, 'square'); burst(3000, 2, 0.15, 0.2); },
@@ -1556,7 +1581,21 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       beep(hi) { tone(hi ? 1320 : 880, hi ? 1320 : 880, hi ? 0.4 : 0.16, 0.18, 'square'); },
       fanfare() { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.3, 0.16, 'triangle', i * 0.12)); },
       toggle() { muted = !muted; if (ac) master.gain.value = muted ? 0 : 0.55; return muted; },
-      cheer(k) { if (!ac || muted) return; const t = ac.currentTime, g = gain(0, master), a = filt('bandpass', 850, 0.7, g), b = filt('bandpass', 1700, 1.2, g), s = noiseSrc(); s.connect(a); s.connect(b); g.gain.linearRampToValueAtTime(0.05 + 0.12 * k, t + 0.35); g.gain.setTargetAtTime(0, t + 0.6 + k, 0.55); s.stop(t + 4.5 + k); },
+// A handful of people going "wooo" and clapping. Filtered noise alone sounds like surf (JJ heard an ocean wave), so there is none here.
+      cheer(k) {
+        if (!ac || muted || k < 0.35) return;
+        const t0 = ac.currentTime; if (t0 < cheerT) return; cheerT = t0 + 1.6;
+        const N = Math.round(4 + 6 * k), out = gain(0.5 * Math.min(1, k), master);
+        for (let i = 0; i < N; i++) {
+          const t = t0 + 0.08 + Math.random() * 0.45, d = 0.5 + Math.random() * 0.6, p = (Math.random() < 0.4 ? 330 : 190) * (0.85 + Math.random() * 0.35);
+          const g = gain(0, out), a = filt('bandpass', 420, 4, g), b = filt('bandpass', 900, 5, g), o = ac.createOscillator(); o.type = 'sawtooth'; o.connect(a); o.connect(b);
+          o.frequency.setValueAtTime(p, t); o.frequency.linearRampToValueAtTime(p * 1.55, t + d * 0.35); o.frequency.linearRampToValueAtTime(p * 1.1, t + d);
+          a.frequency.setValueAtTime(330, t); a.frequency.linearRampToValueAtTime(620, t + d * 0.4); a.frequency.linearRampToValueAtTime(420, t + d);
+          g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.09); g.gain.setValueAtTime(0.16, t + d * 0.6); g.gain.linearRampToValueAtTime(0, t + d);
+          o.start(t); o.stop(t + d + 0.05);
+        }
+        for (let i = 0; i < 14 + 22 * k; i++) burst(1100 + Math.random() * 900, 2.5, 0.022, 0.05 * k * (0.4 + Math.random()), 'bandpass', 0.25 + Math.random() * 1.5);
+      },
       get muted() { return muted; }
     };
   })();
@@ -1566,7 +1605,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   const race = { len: 3, solo: false, run: false, t0: 0, done: false, results: [], phase: 'gate', count: 0, lapOn: false, lapStart: 0, next: 1, lap: 0, last: null, best: null, prevS: 0 };
   function toGate() {
     const p = trackPose(GATE_S - 2.2);
-    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, crashT: 0, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0 });
+    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, crashT: 0, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0, calm: 0, flick: 0 });
     bike.y = heightAt(p.x, p.z);
     lineUp();
     race.phase = 'gate'; race.count = 3.6; race.lapOn = false; race.next = 1; race.lap = 0;
@@ -1727,7 +1766,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     for (let i = 0; i < 40; i++) { const p = trackPose(ss); const i0 = cellAt(p.x, p.z); if (sand[i0] < 0.15) break; ss = (ss - 1 + TL) % TL; }
     for (const j of JUMPS) if (ss > j.s0 - 16 && ss < j.s0 + j.len) ss = j.s0 - 16; // leave a run-up
     const p = trackPose(ss);
-    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0 });
+    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0, calm: 0, flick: 0 });
     if (bike !== ME) { bike.x += Math.cos(p.yaw) * bike.home; bike.z -= Math.sin(p.yaw) * bike.home; bike.y = heightAt(bike.x, bike.z); return; }
     bike.y = heightAt(p.x, p.z); camYaw = bike.yaw;
     race.prevS = trackInfo(bike.x, bike.z).s;
@@ -1789,9 +1828,10 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     for (let i = -1.5; i <= 9.5; i++) { const h1 = heightAt(bike.x + f[0] * i, bike.z + f[1] * i), d = h1 - h0 - tilt; h0 = h1; off += d; lo = Math.min(lo, off); hi = Math.max(hi, off); if (Math.abs(d) > 0.04) { if (dir && Math.sign(d) !== dir) turns++; dir = Math.sign(d); } }
     bike.rough += (sstep(1.5, 3.5, turns) * (1 - sstep(0.7, 1.1, hi - lo)) * sstep(4, 9, bike.v) * (1 - 0.6 * Math.max(0, -bike.lean)) - bike.rough) * (1 - Math.exp(-14 * dt));
   }
-  // The rider's legs take out most of a run of bumps at speed, so the bike floats across the tops. Weight forward and it digs in.
+  // The rider's legs take out some of a run of bumps at speed, so the bike skips across the tops in short hops. Any more than
+  // this and it hugs the whoops like it weighs a ton (JJ, build 9). Weight forward and it digs in.
   function rideH(x, z, f) {
-    const h = heightAt(x, z), k = bike.rough * 0.85; if (k < 0.02) return h;
+    const h = heightAt(x, z), k = bike.rough * 0.6; if (k < 0.02) return h;
     let a = 0; for (let i = -1.75; i < 2; i += 0.5) a += heightAt(x + f[0] * i, z + f[1] * i);
     return lerp(h, a / 8 + 0.05, k);
   }
@@ -1809,6 +1849,9 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     else { bike.load = Math.max(0, bike.load - h / 0.4); bike.snapT += h; }
     const slew = bike.air ? 5 : lerp(5, 11, sstep(3, 8, Math.abs(bike.v))); // the lean below adds its own smoothing
     bike.steer += clamp(inp.turn - bike.steer, -slew * h, slew * h);
+    // a hard flick of the stick just before the lip is a scrub
+    if (Math.abs(inp.turn) < 0.3) bike.calm = 0; else bike.calm += h;
+    if (!bike.air) bike.flick = Math.abs(inp.turn) > 0.75 && bike.calm < 0.35 ? 1 : 0;
     if (!bike.air) {
       const gp = groundPitch(bike.x, bike.z, f); bike.gp = gp;
       const ci = cellAt(bike.x, bike.z);
@@ -1850,7 +1893,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
       // packing loose dirt under the wheels
       if (loose && Math.abs(bike.v) > 2 && Math.random() < 0.3) { packed[ci] = 1; markRegion(bike.x, bike.z, 1); }
       bike.dirt = loose ? clamp(Math.abs(bike.v) / 12, 0, 1) : 0;
-      settleWhip(h, 0, 90, 17); const gr = gp * (1 - bike.rough * 0.7);
+      settleWhip(h, 0, 90, 17); const gr = gp * (1 - bike.rough * 0.5);
       // Fore and aft balance. Full throttle always lifts the front, more at low speed; leaning back keeps it climbing
       // until it goes over, leaning forward or braking puts it down. A bike laid over in a corner keeps its front planted.
       const held = race.phase === 'gate' && gate.up, planted = 1 - sstep(0.2, 0.55, Math.abs(bike.tip)), back = Math.max(0, bike.lean), fwd = Math.max(0, -bike.lean);
@@ -1883,7 +1926,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     } else {
       bike.airT += h; if (bike.airT > 0.3) bike.lift = 0;
       // scrub: weight forward and the bike thrown over as it leaves the lip keeps you low and fast
-      if (bike.airT < 0.18 && bike.up0 > 2.5) { const k = (inp.lean > 0.3 ? 0 : Math.max(0, -bike.lean)) * (0.35 + 0.65 * Math.abs(bike.steer)); bike.vy -= bike.up0 * 0.45 * k * h / 0.18; bike.scrub = Math.max(bike.scrub, k); }
+      if (bike.airT < 0.18 && bike.up0 > 2.5) { const k = inp.lean > 0.3 ? 0 : Math.max(Math.max(0, -bike.lean) * (0.35 + 0.65 * Math.abs(bike.steer)), bike.flick * 0.6 * Math.abs(bike.steer)); bike.vy -= bike.up0 * 0.45 * k * h / 0.18; bike.scrub = Math.max(bike.scrub, k); }
       bike.vy -= G * h; bike.y += bike.vy * h;
       bike.x += f[0] * bike.v * h; bike.z += f[1] * bike.v * h;
       const hC = heightAt(bike.x, bike.z);
@@ -2354,7 +2397,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
 
   let last = performance.now(), saveT = 10;
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000); keepPace(now - last); last = now;
+    const dt = Math.min(0.1, (now - last) / 1000); keepPace(now - last); last = now;
     const inp = readInput();
     if (!started && inp.start) begin();
     if (started) step(dt, inp);
@@ -2380,7 +2423,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   setMode('bike'); setGauge('Speed', '0 mph', 0);
   if (race.best != null) setText('bestLap', fmt(race.best));
   camY = bike.y;
-  window.__mtb = { bike: ME, rivals, order: () => order, chooseRider, lineUp, toGate, RIDERS, ex, walker, race, trackInfo, trackPose, JUMPS, BERMS, TL, step: (dt, i) => step(dt, i), setForced: f => { forced = f; }, begin, get mode() { return mode; }, set mode(m) { mode = m; }, heightAt, sand, ruts, rutH, rutAt, wearTrack, setRuts, renderer, scene, THREE, sky, sus, blocks, airU, cheer, pace, keepPace, camera: updateCamera };
+  window.__mtb = { sfx, touch, readInput, bike: ME, rivals, order: () => order, chooseRider, lineUp, toGate, RIDERS, ex, walker, race, trackInfo, trackPose, JUMPS, BERMS, TL, step: (dt, i) => step(dt, i), setForced: f => { forced = f; }, begin, get mode() { return mode; }, set mode(m) { mode = m; }, heightAt, sand, ruts, rutH, rutAt, wearTrack, setRuts, renderer, scene, THREE, sky, sus, blocks, airU, cheer, pace, keepPace, camera: updateCamera };
   requestAnimationFrame(frame);
 })();
 </script>
