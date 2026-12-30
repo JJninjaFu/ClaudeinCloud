@@ -393,15 +393,25 @@ function pose(D,dt){
 function ragdoll(D,vx,vy,vz){if(D.B)return;D.B=[];D.t=0;
   D.ps.forEach((p,i)=>{const b=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.wp.x,p.wp.y,p.wp.z).setRotation(p.wq).setLinearDamping(.1).setAngularDamping(1.6)),B=mkBody(b,{dum:true});B.pos.copy(p.wp);B.q.copy(p.wq);p.lp.set(0,0,0);p.lq.set(0,0,0,1);attach(p,B);b.setLinvel({x:vx+rnd(-1,1),y:vy+rnd(-1,1),z:vz+rnd(-1,1)},true);b.setAngvel({x:rnd(-4,4),y:rnd(-4,4),z:rnd(-4,4)},true);D.B.push(B)});
   const a=v=>({x:v[0],y:v[1],z:v[2]});for(const [c,p,pa,ca] of DJ)world.createImpulseJoint(R.JointData.spherical(a(pa),a(ca)),D.B[p].b,D.B[c].b,true);G.hits++}
+/* walk around the block by its corners: straight if clear, else the corner that makes the shortest trip */
+function crosses(ax,az,bx,bz,mx,mz){let t0=0,t1=1;for(const [a,d,m] of[[ax,bx-ax,mx],[az,bz-az,mz]]){if(Math.abs(d)<1e-6){if(Math.abs(a)>=m)return false;continue}let u=(-m-a)/d,v=(m-a)/d;if(u>v){const t=u;u=v;v=t}t0=Math.max(t0,u);t1=Math.min(t1,v)}return t1-t0>1e-4}
+function wayTo(D){const mx=G.hx+2.6,mz=G.hz+2.6,cx=mx+.5,cz=mz+.5,tx=D.tx,tz=D.tz;
+  if(Math.abs(D.x)<mx&&Math.abs(D.z)<mz)return mx-Math.abs(D.x)<mz-Math.abs(D.z)?[(D.x<0?-1:1)*(cx+1),D.z]:[D.x,(D.z<0?-1:1)*(cz+1)];
+  if(!crosses(D.x,D.z,tx,tz,mx,mz))return[tx,tz];
+  const C=[[cx,cz],[cx,-cz],[-cx,-cz],[-cx,cz]],d=(a,b,c,e)=>Math.hypot(a-c,b-e);let best=1e9,w=[tx,tz];
+  for(let i=0;i<4;i++){const c=C[i];if(crosses(D.x,D.z,c[0],c[1],mx,mz))continue;const l=d(D.x,D.z,...c);
+    const rest=crosses(c[0],c[1],tx,tz,mx,mz)?Math.min(...[C[(i+1)%4],C[(i+3)%4]].map(n=>d(...c,...n)+(crosses(n[0],n[1],tx,tz,mx,mz)?99:d(...n,tx,tz)))):d(...c,tx,tz);
+    if(l+rest<best){best=l+rest;w=c}}
+  return w}
 function dummyTick(dt){
   const fast=[];for(const B of bodies){if(B===STATIC||B.dum||!B.awake)continue;const v=B===ball?B.b.linvel():B.pv;if(v.x*v.x+v.y*v.y+v.z*v.z>9)for(const p of B.ps)if(p.wp.y<3.2+p.s[1]/2)fast.push(p)}
   for(const D of G.dummies){
     if(D.fire){D.fire+=dt;if(rnd()<dt*14){const p=pick1(D.ps);part(0,p.wp.x,p.wp.y,p.wp.z,rnd(-.4,.4),rnd(1,2.2),rnd(-.4,.4),rnd(.35,.7),rnd(.3,.7))}for(const p of D.ps)p.char=Math.min(.8,D.fire*.1);if(rnd()<.1)D.ps.forEach(setInfo);if(D.fire>6&&!D.B)ragdoll(D,0,0,0);if(D.fire>13)D.fire=0}
     if(D.B)continue;
     D.scare=Math.max(0,D.scare-dt);let dx=D.tx-D.x,dz=D.tz-D.z,L=Math.hypot(dx,dz);
-    if(L<.6){D.wait-=dt*(D.scare?9:1);if(D.wait<0){D.wait=rnd(1,5);const a=rnd(6.283),r=D.scare?rnd(18,27):rnd(11,20);D.tx=Math.cos(a)*r;D.tz=clamp(Math.sin(a)*r,-12,26)}}
+    if(L<.6){D.wait-=dt*(D.scare?9:1);if(D.wait<0){D.wait=rnd(1,5);const a=rnd(6.283),r=D.scare?rnd(18,27):rnd(11,20);D.tx=Math.cos(a)*r;D.tz=clamp(Math.sin(a)*r,-12,26);if(Math.abs(D.tx)<G.hx+3.2&&Math.abs(D.tz)<G.hz+3.2)D.tz=(D.tz<0?-1:1)*(G.hz+3.4)}}
     const want=L<.6?0:D.fire?6:D.scare?5:1.5;D.v+=(want-D.v)*Math.min(1,dt*5);
-    if(L>.6){dx/=L;dz/=L;const mx=G.hx+3,mz=G.hz+3;if(Math.abs(D.x+dx*1.5)<mx&&Math.abs(D.z+dz*1.5)<mz){if(mx-Math.abs(D.x)<mz-Math.abs(D.z)){dx=Math.sign(D.x)*.4;dz=Math.sign(D.tz-D.z)||1}else{dz=Math.sign(D.z)*.4;dx=Math.sign(D.tx-D.x)||1}}
+    if(L>.6){const w=wayTo(D);dx=w[0]-D.x;dz=w[1]-D.z;
       const ty=Math.atan2(dx,dz);let a=ty-D.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));D.yaw+=a*Math.min(1,dt*7);D.x+=Math.sin(D.yaw)*D.v*dt;D.z+=Math.cos(D.yaw)*D.v*dt}
     pose(D,dt);_w.set(D.x,1.1,D.z);
     for(const p of fast)if(closest(p,_w)<.7){const v=p.B===ball?ball.b.linvel():p.B?p.B.pv:_w;ragdoll(D,v.x*.8,v.y*.3+1.5,v.z*.8);D.scare=0;break}
