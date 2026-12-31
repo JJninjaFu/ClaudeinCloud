@@ -190,7 +190,7 @@
             <button class="btn" id="rutBtn" type="button">Ruts: on</button>
             <button class="btn" id="groomBtn" type="button">Groom</button>
           </div>
-          <div class="build" style="margin-top:6px;font-size:11px;opacity:.7">Build 11 · traction, real landings</div>
+          <div class="build" style="margin-top:6px;font-size:11px;opacity:.7">Build 12 · real whips</div>
         </div>
       </section>
     </div>
@@ -214,7 +214,7 @@
 
   <div class="overlay" id="intro">
     <div class="card"><div class="card-body">
-      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 11</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
+      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 12</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
       <h1>Moto Track <em>Builder</em></h1>
       <div class="row">
         <div class="who" role="group" aria-label="Pick your rider"><button id="pickJJ" type="button">#69 JJ</button><button id="pickJosh" type="button">#27 JOSH</button></div>
@@ -1145,7 +1145,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     for (const r of ex.rams) { vA.copy(r.a); r.A.localToWorld(vA); ex.swingG.worldToLocal(vA); vB.copy(r.b); r.B.localToWorld(vB); ex.swingG.worldToLocal(vB); vP.lerpVectors(vA, vB, 0.58); setBone(r.barrel, vA, vP); setBone(r.rod, vA, vB); }
   }
 
-  const newState = () => ({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, stand: 0, crashed: false, crashT: 0, spin: 0, gp: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, whipMax: 0, squat: 0, up0: 0, rough: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0, calm: 0, flick: 0, slip: 0, wob: 0 });
+  const newState = () => ({ x: 0, z: 0, y: 0, yaw: 0, v: 0, vy: 0, air: false, pitch: 0, pr: 0, airT: 0, roll: 0, steer: 0, comp: 0, lean: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, bankA: 0, hang: 0, stand: 0, crashed: false, crashT: 0, spin: 0, gp: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, whipMax: 0, squat: 0, up0: 0, rough: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0, calm: 0, flick: 0, slip: 0, wob: 0, deep: 0, layMax: 0, look: 0 });
   const pick = (() => { try { return localStorage.getItem('moto-ruts-rider') === 'josh' ? 'josh' : 'jj'; } catch (e) { return 'jj'; } })();
   function makeRacer(id) { LIV = RIDERS[id]; const R = Object.assign(newState(), makeBike(), { id, who: RIDERS[id] }); LIV = RIDERS[pick]; return R; }
   let bike = makeRacer(pick); const ME = bike; // rivals borrow `bike` for their own step through asRider()
@@ -1499,7 +1499,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   }
 
   const KEYS = {
-    bike: [['W / RT', 'Throttle'], ['S / LT', 'Brake'], ['A / D', 'Steer'], ['↑ / ↓', 'Lean forward / back'], ['A / D in air', 'Whip, let go to straighten'], ['A / D flick at lip', 'Scrub low'], ['↑ then ↓ at lip', 'Preload: more pop, faster flip'], ['Hold ↓ in air', 'Backflip, open up early'], ['↑ + S in big air', 'Front flip (hard)'], ['↓ on the gas', 'Rear tire bites'], ['R / B', 'Back on the track'], ['X / Y', 'Hop off (when slow)']],
+    bike: [['W / RT', 'Throttle'], ['S / LT', 'Brake'], ['A / D', 'Steer'], ['↑ / ↓', 'Lean forward / back'], ['A / D in air', 'Whip. Hold it: past flat'], ['Let go early', 'Bring the whip back'], ['A / D flick at lip', 'Scrub low'], ['↑ then ↓ at lip', 'Preload: more pop, faster flip'], ['Hold ↓ in air', 'Backflip, open up early'], ['↑ + S in big air', 'Front flip (hard)'], ['↓ on the gas', 'Rear tire bites'], ['R / B', 'Back on the track'], ['X / Y', 'Hop off (when slow)']],
     ex: [['WASD', 'Drive the tracks'], ['Q / E', 'Swing the cab'], ['T / G', 'Reach out / in'], ['Space', 'Scoop, then dump'], ['Hold R', 'Smooth and pack dirt'], ['X / Y', 'Hop out']],
     foot: [['WASD', 'Walk'], ['X / Y', 'Hop on the bike or excavator'], ['Z / C', 'Rotate view'], ['Wheel', 'Zoom']]
   };
@@ -1615,7 +1615,7 @@ cheer(k) {
   const race = { len: 3, solo: false, run: false, t0: 0, done: false, results: [], phase: 'gate', count: 0, lapOn: false, lapStart: 0, next: 1, lap: 0, last: null, best: null, prevS: 0 };
   function toGate() {
     const p = trackPose(GATE_S - 2.2);
-    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, crashT: 0, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0, calm: 0, flick: 0, slip: 0, wob: 0 });
+    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, crashT: 0, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0, calm: 0, flick: 0, slip: 0, wob: 0, deep: 0, layMax: 0, look: 0 });
     bike.y = heightAt(p.x, p.z);
     lineUp();
     race.phase = 'gate'; race.count = 3.6; race.lapOn = false; race.next = 1; race.lap = 0;
@@ -1776,7 +1776,7 @@ cheer(k) {
     for (let i = 0; i < 40; i++) { const p = trackPose(ss); const i0 = cellAt(p.x, p.z); if (sand[i0] < 0.15) break; ss = (ss - 1 + TL) % TL; }
     for (const j of JUMPS) if (ss > j.s0 - 16 && ss < j.s0 + j.len) ss = j.s0 - 16; // leave a run-up
     const p = trackPose(ss);
-    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0, calm: 0, flick: 0, slip: 0, wob: 0 });
+    Object.assign(bike, { x: p.x, z: p.z, yaw: p.yaw, v: 0, vy: 0, air: false, pitch: 0, pr: 0, crashed: false, steer: 0, roll: 0, tip: 0, tipV: 0, turnK: 0, bars: 0, hang: 0, whip: 0, whipV: 0, lay: 0, lift: 0, scrub: 0, drop: 0, squat: 0, flip: 0, flipT: 0, spun: 0, spot: 0, load: 0, snapK: 0, snapT: 9, pop: 0, sway: 0, swayV: 0, bob: 0, bobV: 0, fly: 0, surge: 0, tuck: 0, kick: 0, dive: 0, calm: 0, flick: 0, slip: 0, wob: 0, deep: 0, layMax: 0, look: 0 });
     if (bike !== ME) { bike.x += Math.cos(p.yaw) * bike.home; bike.z -= Math.sin(p.yaw) * bike.home; bike.y = heightAt(bike.x, bike.z); return; }
     bike.y = heightAt(p.x, p.z); camYaw = bike.yaw;
     race.prevS = trackInfo(bike.x, bike.z).s;
@@ -1789,7 +1789,7 @@ cheer(k) {
     const impact = bike.v * Math.sin(gp) - bike.vy * Math.cos(gp);
     const vt = bike.v * Math.cos(gp) + bike.vy * Math.sin(gp);
     const diff = wrapA(bike.pitch - gp), midFlip = bike.flip; if (midFlip && midFlip * bike.pitch > 4.7) bike.spun += midFlip; bike.pitch = gp + diff; bike.flip = 0; bike.flipT = 0; bike.spot = 0;
-    const airT = bike.airT, side = Math.abs(bike.whip); bike.bobV -= Math.min(6.5, impact * 0.95);
+    const airT = bike.airT, side = Math.max(Math.abs(bike.whip), Math.abs(bike.lay) * 0.85); bike.deep = 0; bike.bobV -= Math.min(6.5, impact * 0.95);
     bike.lastLand = { pitch: +bike.pitch.toFixed(2), gp: +gp.toFixed(2), whip: +bike.whip.toFixed(2), impact: +impact.toFixed(1), airT: +airT.toFixed(2) };
     const hL = heightAt(bike.x, bike.z); bike.drop = clamp(bike.y - hL, 0, 0.7); // first wheel is down, the rest of the bike settles after it
     bike.air = false; bike.y = Math.min(bike.y, hL);
@@ -1819,10 +1819,10 @@ cheer(k) {
       if (bike.spun) { const n = Math.min(3, Math.abs(bike.spun)), k = bike.spun > 0 ? 'backflip' : 'front flip'; grade = ['', 'Double ', 'Triple '][n - 1] + k + '!'; grade = grade[0].toUpperCase() + grade.slice(1); cls = 'good'; if (save > 0.5) grade += ' Barely'; cheer(bike.spun < 0 || n > 1 ? 1.25 : 0.9); }
       else if (save > 0.5) { grade = 'Saved it'; cls = 'bad'; }
       else if (perfect && bike.whipMax <= 0.45 && bike.scrub <= 0.45) { grade = 'Perfect landing'; cls = 'good'; }
-      else if (impact > 7 && gp > -0.08) { grade = sand[cellAt(bike.x, bike.z)] > 0.3 ? 'Cased it' : 'Overshot'; cls = 'bad'; }
-      else if (impact > 9.5) { grade = 'Hard landing'; cls = 'bad'; }
+      else if (impact > 7 && gp > -0.08 && bike.layMax < 1.45) { grade = sand[cellAt(bike.x, bike.z)] > 0.3 ? 'Cased it' : 'Overshot'; cls = 'bad'; }
+      else if (impact > 9.5 && bike.layMax < 1.45) { grade = 'Hard landing'; cls = 'bad'; }
       else if (side > 0.4) { grade = 'Sketchy, still sideways'; cls = 'bad'; }
-      else if (bike.whipMax > 0.45) { grade = `Whip ${Math.round(bike.whipMax * 57.3)}°`; cls = 'good'; if (bike.whipMax > 0.85) cheer(0.6); }
+      else if (bike.whipMax > 0.45) { const flat = bike.layMax > 1.45; grade = flat ? `Past flat! ${Math.round(bike.layMax * 57.3)}°` : `Whip ${Math.round(bike.whipMax * 57.3)}°`; cls = 'good'; if (bike.whipMax > 0.85) cheer(flat ? 0.9 : 0.6); }
       else if (bike.scrub > 0.45) { grade = 'Scrub'; cls = 'good'; }
       else if (diff > 0.4) { grade = 'Nose high'; cls = 'bad'; }
       else if (diff < -0.4) { grade = 'Nose heavy'; cls = 'bad'; }
@@ -1835,7 +1835,7 @@ cheer(k) {
   }
   function settleWhip(h, to, k, c) { // whip = bike yawed off its line of flight (+ is nose left), lay = how far it is laid over
     bike.whipV += ((to - bike.whip) * k - bike.whipV * c) * h; bike.whip += bike.whipV * h;
-    const lay = clamp(bike.whip * 0.95 + (bike.air ? bike.steer * bike.scrub * 0.6 * Math.exp(-bike.airT * 3) : 0), -1.2, 1.2);
+    const lay = clamp(bike.whip * (0.95 + 0.62 * bike.deep) + (bike.air ? bike.steer * bike.scrub * 0.6 * Math.exp(-bike.airT * 3) : 0), -2.1, 2.1);
     bike.lay += (lay - bike.lay) * (1 - Math.exp(-14 * h));
   }
   // Is the ground here a run of bumps? Counts the ups and downs just behind and ahead. Works on whoops you dig yourself too.
@@ -1939,7 +1939,7 @@ cheer(k) {
         if (hN - bike.y > 0.28) { bike.y = hN - 0.28; bike.vy = Math.max(bike.vy, vg); }
         bike.squat = Math.max(0, hN - bike.y, heightAt(bike.x, bike.z) - bike.y);
         if (bike.y - hN > 0.09 && bike.v > 3.5) {
-          bike.air = true; bike.airT = 0; bike.pr *= 0.45; bike.whipMax = 0; bike.scrub = 0; bike.squat = 0; bike.flip = 0; bike.flipT = 0; bike.spun = 0; bike.spot = 0;
+          bike.air = true; bike.airT = 0; bike.pr *= 0.45; bike.whipMax = 0; bike.layMax = 0; bike.deep = 0; bike.scrub = 0; bike.squat = 0; bike.flip = 0; bike.flipT = 0; bike.spun = 0; bike.spot = 0;
           bike.sway = clamp(-bike.roll * 0.8, -0.6, 0.6); bike.swayV = 0; bike.whipV += clamp(-bike.roll, -0.8, 0.8) * 1.4; bike.bobV += 0.9 + bike.snapK * (bike.snapT < 0.4 ? 1.4 : 0); // a turn off the lip starts the whip
           bike.lx = bike.x; bike.lz = bike.z; bike.peak = 0; bike.up0 = bike.vy;
           bike.pop = bike.snapT < 0.4 ? bike.snapK * (1 - bike.snapT / 0.45) : 0; if (bike.vy > 2.5) { bike.vy *= 1 + 0.05 * back + 0.2 * bike.pop; bike.pr += 1.6 * bike.pop; }
@@ -1960,11 +1960,14 @@ cheer(k) {
       // round after it. It carries momentum, so it swings a little past where you asked, and past straight on the way back.
       bike.swayV += ((inp.turn - bike.sway) * 130 - bike.swayV * 17) * h; bike.sway += bike.swayV * h;
       const home1 = Math.abs(inp.turn) < 0.3 ? 1 - sstep(0.35, 0.8, left) : 0; // stick let go and the ground coming up: legs clamp it straight
-      settleWhip(h, bike.sway * 1.08 * big, lerp(30, 38, home1), lerp(5.8, 9, home1)); // let go late and it lands sideways
-      bike.whipMax = Math.max(bike.whipMax, Math.abs(bike.whip));
+      // Stay on it with real air under you and the bike rolls past flat, wheels above the rider, like the pros. It takes longer to bring back.
+      const more = !bike.flip && Math.abs(inp.turn) > 0.8 && bike.airT > 0.25 && left > 0.5 && bike.airT + left > 1.5 ? 1 : 0;
+      bike.deep += (more - bike.deep) * (1 - Math.exp(-(more ? 3.2 : 5) * h));
+      settleWhip(h, bike.sway * (1.08 + 0.2 * bike.deep) * big, lerp(30, 38, home1), lerp(5.8, 9, home1)); // let go late and it lands sideways
+      bike.whipMax = Math.max(bike.whipMax, Math.abs(bike.whip)); bike.layMax = Math.max(bike.layMax, Math.abs(bike.lay));
       bike.roll = lerp(bike.roll, -bike.steer * 0.25 * (1 - big), 1 - Math.exp(-lerp(3, 7, big) * h));
       // off the ground there is no tire to push on: turn the bars freely and hand the lean back smoothly on landing
-      bike.tipV *= Math.exp(-6 * h); bike.bars = lerp(bike.bars, bike.steer * 0.2 - bike.whip * 0.55, 1 - Math.exp(-8 * h)); bike.bankA *= Math.exp(-5 * h);
+      bike.tipV *= Math.exp(-6 * h); bike.bars = lerp(bike.bars, bike.steer * 0.2 - clamp(bike.whip * 0.68, -0.8, 0.8), 1 - Math.exp(-8 * h)); bike.bankA *= Math.exp(-5 * h);
       const back = Math.tan(-bike.roll) * 9.8 * (2.2 + 0.07 * bike.v * bike.v) / Math.max(9, bike.v * bike.v);
       bike.tip = clamp(back, -1, 1); bike.turnK = bike.tip;
       // Lean works like the bars do: the stick asks for an attitude and the bike moves there with some weight to it.
@@ -2065,24 +2068,25 @@ cheer(k) {
     // seat (+ is the right leg, when the tail goes right); dive = stretched up and back off a bike that points at the ground
     const fly = bike.air && !bike.crashed, to = (k, v, up, down) => { bike[k] += (v - bike[k]) * (1 - Math.exp(-(Math.abs(v) > Math.abs(bike[k]) ? up : down) * dt)); };
     to('tuck', fly && bike.flip ? 1 : 0, 9, 7);
-    to('kick', fly && !bike.flip ? Math.sign(bike.whip) * sstep(0.3, 0.8, Math.abs(bike.whip)) : 0, 10, 12);
+    to('kick', fly && !bike.flip ? Math.sign(bike.whip) * sstep(0.3, 0.8, Math.abs(bike.whip)) * 0.22 : 0, 10, 12); // real riders keep both feet on the pegs
+    const lay = fly && !bike.flip ? clamp(bike.lay, -2.1, 2.1) : 0, crouch = sstep(0.35, 1.3, Math.abs(lay)); // big whip: folded up against the tank
     to('dive', fly && !bike.flip ? sstep(0.3, 0.8, -bike.pitch) : 0, 6, 9);
     const { tuck, kick, dive } = bike, big = Math.abs(kick), leanT = bike.lean * (1 - tuck);
-    bike.rider.rotation.x = lerp(bike.rider.rotation.x, 0.15 - leanT * 0.4 + (bike.air ? 0 : 0.1) + bike.stand * 0.3 + Math.abs(bike.whip) * 0.3 - bike.bob * 1.1 - bike.surge * 0.16 + tuck * 0.42 + dive * 0.12, 1 - Math.exp(-10 * dt));
+    bike.rider.rotation.x = lerp(bike.rider.rotation.x, 0.15 - leanT * 0.4 + (bike.air ? 0 : 0.1) + bike.stand * 0.3 + Math.abs(bike.whip) * 0.3 - bike.bob * 1.1 - bike.surge * 0.16 + tuck * 0.42 + dive * 0.12 + crouch * 0.38, 1 - Math.exp(-10 * dt));
     // body english: in a flat corner the rider pushes the bike down and stays more upright over the tires;
     // on a berm the bank holds the bike, so the rider leans with it
     const flatLean = bike.air || bike.crashed ? 0 : clamp(-bike.roll + bike.bankA, -0.9, 0.9);
     bike.hang = lerp(bike.hang, flatLean, 1 - Math.exp(-9 * dt));
     // In the air the rider stays over the line of flight while the bike is thrown out underneath: hips to one side, chest
     // turned back the other way. ahead = how far the body leads the bike, so it goes first and also pulls the bike home.
-    const ahead = clamp(bike.sway - bike.whip / 1.08, -1, 1) * (bike.air ? 1 : 0.4), tw = clamp(bike.lay * 0.62, -0.62, 0.62) - ahead * 0.3;
+    const ahead = clamp(bike.sway - bike.whip / 1.08, -1, 1) * (bike.air ? 1 : 0.4), tw = clamp(bike.lay * 0.62, -0.62, 0.62) * (1 - 0.35 * crouch) - ahead * 0.35; // past flat the rider goes over with the bike
     bike.rider.rotation.z = bike.hang * 0.5 + tw; bike.rider.rotation.y = -clamp(bike.whip, -1.1, 1.1) * 0.5 + ahead * 0.15;
-    bike.rider.position.x = -bike.hang * 0.14 + Math.sin(tw) * 0.36 + kick * 0.1 + dive * bike.sway * 0.1; // seat on the outside edge
+    bike.rider.position.x = -bike.hang * 0.14 + Math.sin(tw) * 0.36 + Math.sign(lay) * crouch * 0.07 + kick * 0.1 + dive * bike.sway * 0.1; // seat on the outside edge
     bike.rider.position.z = lerp(bike.rider.position.z, -0.2 - leanT * 0.18 + Math.abs(bike.hang) * 0.22 - bike.stand * 0.1 + tuck * 0.06 - dive * 0.32 - big * 0.05, 1 - Math.exp(-10 * dt));
     // stands on the pegs on the straights and in the air, sits down as the bike drops into the corner
     const up = !bike.crashed && (bike.air || Math.abs(bike.v) > 5) ? 1 - sstep(0.3, 0.6, Math.abs(bike.roll)) : 0;
     bike.stand = lerp(bike.stand, up, 1 - Math.exp(-(up < bike.stand ? 9 : 5) * dt));
-    bike.rider.position.y = 0.98 + Math.max(-0.06, bike.stand * 0.2 * (1 - tuck * 0.9) + bike.bob * (1 - tuck) + dive * 0.02);
+    bike.rider.position.y = 0.98 + Math.max(-0.06, bike.stand * 0.2 * (1 - tuck * 0.9) * (1 - crouch * 0.75) + bike.bob * (1 - tuck) + dive * 0.02);
     bike.head.rotation.set(-bike.stand * 0.3 - dive * 0.25 - tuck * (0.05 + 0.6 * sstep(2.2, 4.6, bike.pitch)), clamp(bike.turnK, -1, 1) * 0.3 * (bike.air ? 0 : 1) - clamp(bike.whip, -1, 1) * 0.35, (bike.crashed ? 0 : clamp(-bike.roll, -0.9, 0.9) - bike.hang * 0.5 + bike.lay - tw) * 0.7); // eyes level, looking through the turn
     for (const t of bike.front) t.rotation.y = riding() ? bike.bars + Math.sin(simTime * 42) * bike.wob * 0.3 : 0.25;
     poseLimbs(dt);
@@ -2103,7 +2107,20 @@ cheer(k) {
     if (bike.fly > 0.002) { vA.set(0, 0.8, 0); vB.copy(vA).applyEuler(g.rotation); g.position.addScaledVector(vA.sub(vB), bike.fly); }
     if (!bike.air && !parked) g.position.y += Math.max(0, Math.sin(bike.pitch - bike.gp)) * WB * Math.cos(bike.gp);
     bike.rider.visible = !parked;
+    // Eyes on the landing. Once the bike is sideways that means looking back over the shoulder, and the head gets there first.
+    const see = fly && !bike.flip ? sstep(0.15, 0.6, Math.max(Math.abs(bike.whip), Math.abs(bike.sway) * 0.8)) : 0;
+    bike.look += (see - bike.look) * (1 - Math.exp(-(see > bike.look ? 12 : 8) * dt));
+    if (bike.look > 0.01) {
+      bike.torso.updateWorldMatrix(true, false); bike.torso.getWorldQuaternion(lookQ).invert();
+      const down = clamp(Math.atan2(bike.vy, Math.max(4, bike.v)) - 0.12, -0.7, 0.1), c = Math.cos(down);
+      vA.set(Math.sin(bike.yaw) * c, Math.sin(down), Math.cos(bike.yaw) * c).applyQuaternion(lookQ);
+      vB.set(0, 1, 0).applyQuaternion(lookQ); // which way is up, for level eyes
+      const ny = clamp(Math.atan2(vA.x, vA.z), -1.35, 1.35), nx = clamp(-Math.asin(clamp(vA.y, -1, 1)), -0.75, 0.6);
+      const nz = clamp(-Math.atan2(vB.x, Math.max(0.15, vB.y)), -0.55, 0.55), k = bike.look, e = bike.head.rotation; e.order = 'YXZ';
+      e.set(lerp(e.x, nx, k), lerp(e.y, ny, k), lerp(e.z, nz, k));
+    }
   }
+  const lookQ = new THREE.Quaternion();
 
   // ================= Excavator =================
   function exStep(inp, dt, active) {
