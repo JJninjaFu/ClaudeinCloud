@@ -587,6 +587,7 @@ function buildCrane(){crane.clear();jib.clear();const y=new THREE.MeshLambertMat
   jib.position.y=T.y+.8;crane.add(jib);for(const s of[-.6,.6])bx(jib,s,0,15,.2,.2,52,y);bx(jib,0,1.3,17,.2,.2,44,y);for(let k=0;k<22;k++){bx(jib,.3,.65,-3+k*2,.12,1.5,.12,y,.4,k%2?.6:-.6);bx(jib,-.3,.65,-3+k*2,.12,1.5,.12,y,-.4,k%2?.6:-.6)}
   bx(jib,0,-.6,-9.5,2,2.2,2.6,g);bx(jib,1.4,-.7,1.2,1.3,1.7,1.7,g);bx(jib,0,2.2,0,.3,4.4,.3,y);crane.position.set(MASTX,0,MASTZ)}
 const keys={},stick={x:0,y:0},pad={};let liftBtn=0,dragging=false;
+const SWAY={w:1.7,z:.5,max:30};
 function craneTick(dt){
   let ix=stick.x+(pad.x||0)+(keys.KeyD?1:0)-(keys.KeyA?1:0),iy=stick.y+(pad.y||0)+(keys.KeyW?1:0)-(keys.KeyS?1:0);const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
   if(l>.08){const c=Math.cos(view.yaw),s=Math.sin(view.yaw);T.tx=T.x+(ix*c-iy*s)*5;T.tz=T.z+(-ix*s-iy*c)*5}else if(!dragging&&T.keyed){T.tx=T.x;T.tz=T.z}T.keyed=l>.08;
@@ -596,6 +597,9 @@ function craneTick(dt){
   /* cable: only pulls */
   const L=T.y-T.h,v=ball.b.linvel(),p=ball.b.translation();let nx=p.x-T.x,ny=p.y-T.y,nz=p.z-T.z;const d=Math.hypot(nx,ny,nz)||1;nx/=d;ny/=d;nz/=d;
   if(d+.02>L){const vr=(v.x-T.vx)*nx+v.y*ny+(v.z-T.vz)*nz,want=-clamp((d-L)*7,0,14);if(vr>want){const c=vr-want;v.x-=nx*c;v.y-=ny*c;v.z-=nz*c}}
+  /* the operator steadies the load: without this a 90 ft cable takes 10 s per swing and never settles. It pulls the ball under the trolley like a
+     much shorter cable would, with enough give left for one good follow-through */
+  {const w=SWAY.w,c=2*SWAY.z*w,g=Math.max(0,w*w-GRAV/L);let ax=(T.x-p.x)*g+(T.vx-v.x)*c,az=(T.z-p.z)*g+(T.vz-v.z)*c;const m=Math.hypot(ax,az),q=m>SWAY.max?SWAY.max/m:1;v.x+=ax*q*dt;v.z+=az*q*dt}
   const s=Math.hypot(v.x,v.y,v.z),dp=Math.exp(-.12*dt)*Math.min(1,34/(s||1));ball.b.setLinvel({x:v.x*dp,y:v.y*dp,z:v.z*dp},true);
   /* the ball ploughs through: every piece it breaks costs it some speed */
   if(s>2.6){let vx=v.x*dp,vy=v.y*dp,vz=v.z*dp,hitN=0;_w.set(p.x+vx*dt,p.y+vy*dt,p.z+vz*dt);const at=_w.clone();
