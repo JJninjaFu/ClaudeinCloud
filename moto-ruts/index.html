@@ -107,16 +107,21 @@
   .touch #touch{display:block}
   .stick{position:absolute;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(244,239,230,.5);background:rgba(20,18,14,.28);pointer-events:none}
   .stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,210,31,.9);box-shadow:0 2px 8px rgba(0,0,0,.45)}
-  .gasbar{position:absolute;left:calc(env(safe-area-inset-left, 0px) + 26px);bottom:14px;width:66px;height:min(210px, calc(100% - 100px));border-radius:14px;border:2px solid rgba(244,239,230,.55);background:rgba(20,18,14,.4);overflow:hidden;pointer-events:none;font-family:var(--display);font-weight:800;text-transform:uppercase;text-align:center;letter-spacing:.04em;color:#f4efe6}
-  .gasbar i{position:absolute;left:0;right:0;bottom:24%;height:0;background:linear-gradient(0deg,#ffd21f,#ff5a1f)}
+  .gasbar{position:absolute;right:calc(env(safe-area-inset-right, 0px) + 20px);bottom:14px;width:78px;height:min(190px, calc(100% - 118px));border-radius:14px;border:2px solid rgba(244,239,230,.55);background:rgba(20,18,14,.4);overflow:hidden;pointer-events:none;font-family:var(--display);font-weight:800;text-transform:uppercase;text-align:center;letter-spacing:.04em;color:#f4efe6}
+  .gasbar i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,#ffd21f,#ff5a1f)}
   .gasbar b{position:absolute;left:0;right:0;top:8px;font-size:17px;text-shadow:0 1px 3px #000}
-  .gasbar em{position:absolute;left:0;right:0;bottom:0;height:24%;display:grid;place-items:center;font-style:normal;font-size:14px;background:rgba(190,40,30,.55);border-top:2px solid rgba(244,239,230,.55)}
-  .gasbar.brk em{background:#e0301f}
+  .gasbar u{position:absolute;left:0;right:0;bottom:8px;font-size:12px;text-decoration:none;opacity:.85;text-shadow:0 1px 3px #000}
+  .brkbtn{position:absolute;right:calc(env(safe-area-inset-right, 0px) + 112px);bottom:14px;width:80px;height:80px;border-radius:50%;display:grid;place-items:center;border:2px solid rgba(244,239,230,.55);background:rgba(190,40,30,.5);font:800 15px var(--display);text-transform:uppercase;color:#f4efe6;pointer-events:none}
+  .brkbtn.on{background:#e0301f}
+  .stick .far{position:absolute;inset:-26px;border-radius:50%;border:2px dashed rgba(255,210,31,.55);opacity:0;transition:opacity .15s}
+  .stick .far.on{opacity:1}.stick .far.hit{border-style:solid;border-color:#ff5a1f}
   .stick.cam i{background:rgba(244,239,230,.85)}
   .stick.idle{opacity:.45}
   .stick.idle i{transform:none!important}
   .tbtns{position:absolute;right:calc(max(16px, env(safe-area-inset-right, 0px)) + 170px);bottom:18px;display:none;grid-auto-flow:column;gap:12px;align-items:end}
   .touch .tbtns{display:grid}
+  .touch.ride .tbtns{right:calc(env(safe-area-inset-right, 0px) + 212px)}.touch.ride .tb{width:52px;height:52px;font-size:12px;opacity:.85}
+  #app:not(.touch) #autoBtn{display:none}
   .tb{pointer-events:auto;width:62px;height:62px;border-radius:50%;border:2px solid #15130f;font-family:var(--display);font-weight:800;font-size:14px;line-height:1;text-transform:uppercase;letter-spacing:.03em;color:#15130f;background:var(--plate);box-shadow:0 4px 0 #8f7400;touch-action:none;-webkit-tap-highlight-color:transparent;padding:0}
   .tb.alt{background:#f4efe6;box-shadow:0 4px 0 #8d867b}
   .tb.down{transform:translateY(3px);box-shadow:0 1px 0 #555}
@@ -158,7 +163,7 @@
 
 <div id="app">
   <canvas id="c" tabindex="0"></canvas>
-  <div id="touch"><div class="gasbar" id="gasBar" hidden><i id="gasFill"></i><b>Gas</b><em>Brake</em></div><div class="stick" id="stickL" hidden><i></i></div><div class="stick cam" id="stickR" hidden><i></i></div></div>
+  <div id="touch"><div class="gasbar" id="gasBar" hidden><i id="gasFill"></i><b>Gas</b><u id="gasAuto" hidden>Auto</u></div><div class="brkbtn" id="brkBtn" hidden>Brake</div><div class="stick" id="stickL" hidden><i></i><span class="far" id="farRing"></span></div><div class="stick cam" id="stickR" hidden><i></i></div></div>
   <div class="hud">
     <div class="hud-top">
       <section class="panel rig">
@@ -189,8 +194,9 @@
             <button class="btn" id="resetTrack" type="button">Reset track</button>
             <button class="btn" id="rutBtn" type="button">Ruts: on</button>
             <button class="btn" id="groomBtn" type="button">Groom</button>
+            <button class="btn" id="autoBtn" type="button" style="grid-column:1/-1">Auto gas: off</button>
           </div>
-          <div class="build" style="margin-top:6px;font-size:11px;opacity:.7">Build 14 · the bike has weight</div>
+          <div class="build" style="margin-top:6px;font-size:11px;opacity:.7">Build 15 · new phone controls</div>
         </div>
       </section>
     </div>
@@ -214,7 +220,7 @@
 
   <div class="overlay" id="intro">
     <div class="card"><div class="card-body">
-      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 14</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
+      <div class="eyebrow"><b id="buildTag" style="color:#ffd21f">BUILD 15</b> · National track · 2,823 ft loop · 6 jumps, 7 berms, 9 whoops</div>
       <h1>Moto Track <em>Builder</em></h1>
       <div class="row">
         <div class="who" role="group" aria-label="Pick your rider"><button id="pickJJ" type="button">#69 JJ</button><button id="pickJosh" type="button">#27 JOSH</button></div>
@@ -227,7 +233,7 @@
         <div><b>Excavator</b><span>WASD tracks · Q/E swing · T/G reach · Space scoop, then dump · hold R to smooth · X hop out</span></div>
         <div><b>Controller</b><span>RT/LT throttle and brake · left stick steer and lean · A scoop · X smooth · Y hop · B reset</span></div>
       </div>
-      <p class="small">On a phone: left thumb works the gas bar (higher is more gas, the red foot brakes). Right thumb is the rider: side to side steers and whips, up and down leans. In the excavator the right thumb swings and reaches. Your track edits and best lap save in this browser; ruts start fresh each visit.</p>
+      <p class="small">On a phone: right thumb is gas (slide up for more) and the round brake. Left thumb is the rider: side to side steers and whips, up and down leans. In the air, push to the ring for a whip and let go to bring it back; drag past the dashed ring to go upside down. Menu has Auto gas if you would rather not hold it. In the excavator the right thumb swings and reaches. Your track edits and best lap save in this browser; ruts start fresh each visit.</p>
     </div></div>
   </div>
 
@@ -1388,10 +1394,13 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
     }
     if (touch.on) {
       if (mode === 'bike') {
-        // left thumb is only gas and brake, right thumb is the rider: side to side steers and whips, up and down leans.
-        // Leaning needs a clear push, so a hard turn never tips the bike back or forward by accident.
-        inp.thr += touch.gas; inp.brk += touch.brk; inp.turn += -clamp(touch.rx / 0.85, -1, 1);
-        inp.lean += Math.sign(touch.ry) * clamp((Math.abs(touch.ry) - 0.32) / 0.42, 0, 1);
+        // right thumb is gas and brake, left thumb is the rider: side to side steers and whips, up and down leans. Thumbs are not
+        // precise, so leaning takes a clear push, and the further the thumb is out to the side the clearer it has to be.
+        const ax = Math.abs(touch.lx), ay = Math.abs(touch.ly), slack = bike.air ? (ax > 0.35 && ay < ax * 1.3 ? 9 : 0.32) : 0.32 + 0.3 * ax;
+        inp.thr += touch.brk ? 0 : touch.auto && !touch.R ? 1 : touch.gas; inp.brk += touch.brk;
+        // On a jump the ring is a normal whip that comes back when you let go. Dragging on past the ring is the upside down one.
+        inp.turn += -(bike.air ? clamp(touch.lx / 0.85, -1, 1) * (touch.far ? 1 : 0.78) : clamp(touch.lx / 0.85, -1, 1));
+        inp.lean += Math.sign(touch.ly) * clamp((ay - slack) / 0.42, 0, 1);
       } else {
         inp.fwd += -touch.ly; inp.turn += -touch.lx;
         if (mode === 'ex') { inp.swing += -touch.rx; inp.reach += -touch.ry; }
@@ -1419,7 +1428,7 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   const fmt = t => { if (t == null) return '–'; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`; };
 
   // ================= Touch =================
-  const touch = { on: false, L: null, R: null, lx: 0, ly: 0, rx: 0, ry: 0, act: false, hop: false, smooth: false, gas: 0, brk: 0 };
+  const touch = { on: false, L: null, R: null, lx: 0, ly: 0, rx: 0, ry: 0, act: false, hop: false, smooth: false, gas: 0, brk: 0, far: false, auto: (() => { try { return localStorage.getItem('moto-ruts-auto') === '1'; } catch (e) { return false; } })() };
   const STICK_R = 56;
   function enableTouch() {
     if (touch.on) return;
@@ -1431,49 +1440,62 @@ const skirtMat = new THREE.MeshStandardMaterial({ roughness: 1 });
   }
   function openMenu(on) { $('timing').classList.toggle('open', on); setText('moreBtn', on ? 'Close' : 'Menu'); $('moreBtn').setAttribute('aria-expanded', on); }
   $('moreBtn').addEventListener('click', () => openMenu(!$('timing').classList.contains('open')));
-  for (const id of ['gateBtn', 'resetTrack', 'rutBtn', 'groomBtn']) $(id).addEventListener('click', () => { if (touch.on) openMenu(false); });
+  for (const id of ['gateBtn', 'resetTrack', 'rutBtn', 'groomBtn', 'autoBtn']) $(id).addEventListener('click', () => { if (touch.on) openMenu(false); });
+  // Everything is placed inside the game's own box, never the window: the Claude app and Safari can show less than the window says.
+  const playBox = () => $('touch').getBoundingClientRect(), homeX = (k, b) => k === 'L' ? 100 : b.width - 96, homeY = b => b.height - 96;
   const stickEl = k => $(k === 'L' ? 'stickL' : 'stickR');
   function stickHome(k) {
-    const el = stickEl(k), x = k === 'L' ? 96 : innerWidth - 96, y = innerHeight - 92;
+    const el = stickEl(k), b = playBox(), x = homeX(k, b), y = homeY(b); if (k === 'R' && mode === 'bike') { el.hidden = true; return; }
     el.style.left = x + 'px'; el.style.top = y + 'px'; el.firstChild.style.transform = ''; el.classList.add('idle'); el.hidden = false;
   }
-  // The gas bar: put your thumb anywhere on the left half. The higher it is on the bar, the more gas; the red foot of the bar brakes.
-  function gasAt(y) {
-    const b = $('gasBar').getBoundingClientRect(), f = clamp((b.bottom - y) / b.height, 0, 1);
-    touch.brk = clamp((0.24 - f) / 0.14, 0, 1); touch.gas = clamp((f - 0.28) / 0.6, 0, 1);
+  // The throttle, same as Mineral Fork: thumb on the bar, higher is more gas, full well before the top. The brake is the round
+  // button beside it, and the thumb can slide from one to the other. Anywhere else on the right half counts as the bar.
+  function gasAt(x, y) {
+    const b = $('gasBar').getBoundingClientRect(), k = $('brkBtn').getBoundingClientRect();
+    touch.brk = x < b.left - 6 && Math.hypot(x - (k.left + k.right) / 2, y - (k.top + k.bottom) / 2) < 62 ? 1 : 0;
+    touch.gas = touch.brk ? 0 : clamp((b.bottom - y) / b.height * 1.3, 0.12, 1);
   }
   function showGas() {
-    const on = mode === 'bike'; $('gasBar').hidden = !on; $('stickL').hidden = on; if (!on) touch.gas = touch.brk = 0;
-    $('gasFill').style.height = (touch.gas * 76).toFixed(1) + '%'; $('gasBar').classList.toggle('brk', touch.brk > 0);
+    const on = mode === 'bike', was = !$('gasBar').hidden; $('gasBar').hidden = $('brkBtn').hidden = !on; $('app').classList.toggle('ride', on);
+    if (!on) touch.gas = touch.brk = 0; if (on !== was) { stickHome('R'); if (!touch.L) stickHome('L'); }
+    $('gasFill').style.height = (touch.brk ? 0 : touch.auto && !touch.R ? 100 : touch.gas * 100).toFixed(1) + '%'; $('brkBtn').classList.toggle('on', touch.brk > 0); $('gasAuto').hidden = !touch.auto;
+    const big = on && bike.air && !!touch.L; $('farRing').classList.toggle('on', big); $('farRing').classList.toggle('hit', big && touch.far);
   }
+  function setAuto(on) { touch.auto = on; try { localStorage.setItem('moto-ruts-auto', on ? '1' : '0'); } catch (e) { } setText('autoBtn', 'Auto gas: ' + (on ? 'on' : 'off')); }
+  setText('autoBtn', 'Auto gas: ' + (touch.auto ? 'on' : 'off'));
+  $('autoBtn').addEventListener('click', () => { setAuto(!touch.auto); toast(touch.auto ? 'Auto gas on: it holds the gas for you. Brake still works, and your thumb on the bar takes over.' : 'Auto gas off.', 3); });
   function checkRotate() { if (touch.on) { if (!touch.L) stickHome('L'); if (!touch.R) stickHome('R'); } $('rotate').hidden = !(touch.on && innerHeight > innerWidth); }
   addEventListener('resize', checkRotate);
+  if (window.ResizeObserver) new ResizeObserver(() => { resize(); checkRotate(); }).observe($('app'));
   addEventListener('touchstart', enableTouch, { passive: true });
   if (window.matchMedia && matchMedia('(pointer: coarse)').matches) setTimeout(enableTouch, 0);
   document.addEventListener('gesturestart', e => e.preventDefault());
   const layer = $('touch');
   function moveStick(k, e) {
-    if (k === 'L' && mode === 'bike') { gasAt(e.clientY); showGas(); return; }
-    const s = touch[k]; s.x = e.clientX; s.y = e.clientY;
+    if (k === 'R' && mode === 'bike') { gasAt(e.clientX, e.clientY); showGas(); return; }
+    const s = touch[k], bx = playBox(); s.x = e.clientX - bx.left; s.y = e.clientY - bx.top;
     let dx = s.x - s.x0, dy = s.y - s.y0, d = Math.hypot(dx, dy);
-    if (d > STICK_R) { s.x0 = s.x - dx / d * STICK_R; s.y0 = s.y - dy / d * STICK_R; dx = s.x - s.x0; dy = s.y - s.y0; }
+    const whip = k === 'L' && mode === 'bike' && bike.air; if (k === 'L') touch.far = whip && Math.abs(dx) > STICK_R * 1.4;
+    if (whip && d > STICK_R) { dx *= STICK_R / d; dy *= STICK_R / d; } // in the air the ring stays put, so how far past it you drag means something
+    else if (d > STICK_R) { s.x0 = s.x - dx / d * STICK_R; s.y0 = s.y - dy / d * STICK_R; dx = s.x - s.x0; dy = s.y - s.y0; }
     const el = stickEl(k);
-    el.style.left = s.x0 + 'px'; el.style.top = s.y0 + 'px'; el.firstChild.style.transform = `translate(${dx}px, ${dy}px)`;
+    el.style.left = Math.max(64, s.x0) + 'px'; el.style.top = Math.min(bx.height - 64, s.y0) + 'px'; /* never drawn off the screen */ el.firstChild.style.transform = `translate(${dx}px, ${dy}px)`;
     const dead = v => Math.abs(v) < 0.12 ? 0 : v;
     if (k === 'L') { touch.lx = dead(dx / STICK_R); touch.ly = dead(dy / STICK_R); } else { touch.rx = dead(dx / STICK_R); touch.ry = dead(dy / STICK_R); }
   }
   layer.addEventListener('pointerdown', e => {
     openMenu(false);
     if (!started) return;
-    const k = e.clientX < innerWidth / 2 ? 'L' : 'R';
+    const bx = playBox(), ex0 = e.clientX - bx.left, ey0 = e.clientY - bx.top, k = ex0 < bx.width / 2 ? 'L' : 'R';
     if (touch[k]) return;
-    const hx = k === 'L' ? 96 : innerWidth - 96, hy = innerHeight - 92, near = Math.hypot(e.clientX - hx, e.clientY - hy) < 110;
-    touch[k] = { id: e.pointerId, x0: near ? hx : e.clientX, y0: near ? hy : e.clientY, x: e.clientX, y: e.clientY };
+    const hx = homeX(k, bx), hy = homeY(bx), near = Math.hypot(ex0 - hx, ey0 - hy) < 110;
+    // side to side counts from the middle of the ring, but up and down starts wherever the thumb lands, so putting it down never leans the bike
+    touch[k] = { id: e.pointerId, x0: near ? hx : ex0, y0: near && mode !== 'bike' ? hy : ey0, x: ex0, y: ey0 };
     try { layer.setPointerCapture(e.pointerId); } catch (err) { }
     stickEl(k).classList.remove('idle'); moveStick(k, e); sfx.init(); e.preventDefault();
   });
   layer.addEventListener('pointermove', e => { for (const k of ['L', 'R']) if (touch[k] && touch[k].id === e.pointerId) moveStick(k, e); });
-  const endStick = e => { for (const k of ['L', 'R']) if (touch[k] && touch[k].id === e.pointerId) { touch[k] = null; stickHome(k); if (k === 'L') touch.lx = touch.ly = touch.gas = touch.brk = 0; else touch.rx = touch.ry = 0; } };
+  const endStick = e => { for (const k of ['L', 'R']) if (touch[k] && touch[k].id === e.pointerId) { touch[k] = null; stickHome(k); if (k === 'L') { touch.lx = touch.ly = 0; touch.far = false; } else touch.rx = touch.ry = touch.gas = touch.brk = 0; } };
   layer.addEventListener('pointerup', endStick); layer.addEventListener('pointercancel', endStick);
   function holdBtn(id, down, up) {
     const b = $(id);
@@ -1955,7 +1977,7 @@ cheer(k) {
       // time left in the air, looking at the ground where the bike will come down
       let left = 0, hg = hC; for (let i = 0; i < 2; i++) { left = (bike.vy + Math.sqrt(Math.max(0, bike.vy * bike.vy + 2 * G * (bike.y - hg)))) / G; hg = Math.min(bike.y, heightAt(bike.x + f[0] * bike.v * left, bike.z + f[1] * bike.v * left)); }
       // whip: hold the stick over and the back end swings out while the bike lays down; let go and it comes back
-      const big = sstep(0.4, 0.95, bike.airT + left);
+      const big = sstep(0.55, 1.05, bike.airT + left); // on a short hop the stick is the rider steering for the next corner, not a whip
       // Two weights pushing off each other: the rider throws their body over first (sway), and that drags the heavier bike
       // round after it. It carries momentum, so it swings a little past where you asked, and past straight on the way back.
       bike.swayV += ((inp.turn - bike.sway) * (130 + 110 * (1 - sstep(0.1, 0.3, bike.airT))) - bike.swayV * 17) * h; bike.sway += bike.swayV * h;
