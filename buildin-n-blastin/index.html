@@ -36,7 +36,7 @@ button.on{background:#f5b800;border-color:#f5b800;color:#1b1d20}
 #bt{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100vw - 20px)}
 #bt div{display:flex;gap:6px}#bt #cat button{min-width:70px;min-height:50px}#bt #opt button{min-height:44px;font-size:14px;padding:2px 10px}
 #bt small{display:block;font:500 11px 'IBM Plex Mono',monospace;opacity:.75}
-#lev{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}#lev button{width:96px}
+#lev{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}#lev button{width:96px}#bTest{background:#3f9d5a;border-color:#3f9d5a;color:#10180f;white-space:nowrap;padding:4px 6px;font:900 20px 'Big Shoulders Display',sans-serif}
 #wreck{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));background:#ff6b1a;border-color:#ff6b1a;color:#1b1d20;font:900 22px 'Big Shoulders Display',sans-serif;min-height:56px;padding:4px 16px}
 #hint{margin-top:3px;font:700 14px 'IBM Plex Sans Condensed',sans-serif!important;color:#f3efe4}#hud{max-width:300px}
 @media(max-height:480px){#bt #cat button{min-width:58px;min-height:44px;padding:2px 8px}#bt #opt button{min-height:44px;padding:2px 8px;font-size:13px}#bt small{display:none}#lev button{width:84px;font-size:13px;padding:2px 4px}#wreck{min-height:48px;font-size:19px;padding:2px 12px}#hint{font-size:12px!important}#hud{max-width:230px}}
@@ -55,16 +55,17 @@ button.on{background:#f5b800;border-color:#f5b800;color:#1b1d20}
 <div id="tools" hidden>
  <button data-t="ball" class="on">Ball<small>1</small></button><button data-t="bomb">Bomb<small>2</small></button><button data-t="fire">Firebomb<small>3</small></button><button data-t="charge">Charge<small>4</small></button>
 </div>
-<div id="bt" hidden><div id="opt"></div><div id="cat"><button data-c="c">Column<small>1</small></button><button data-c="s">Floor<small>2</small></button><button data-c="w">Wall<small>3</small></button><button data-c="r">Roof<small>4</small></button><button data-c="x">Remove<small>5</small></button></div></div>
-<div id="lev" hidden><button id="bCopy">Copy floor up</button><button id="bLU">Go up</button><button id="bLD">Go down</button></div>
+<div id="bt" hidden><div id="opt"></div><div id="cat"></div></div>
+<div id="lev" hidden><button id="bCopy">Copy floor up</button><button id="bLU">Go up</button><button id="bLD">Go down</button><button id="bMir" hidden>Mirror left half</button><button id="bTest" hidden>TEST IT</button></div>
 <button id="wreck" hidden>WRECK IT</button>
 <div id="msg" role="status"></div>
 <div id="card"><section>
  <h1>Buildin' N Blastin'</h1>
- <p class="x">Put up your own building, then knock it down. The weight is real: skip too many columns and it comes down before you get to wreck it.</p>
- <p><b>Build:</b> tap or drag to place columns, floors and walls. <b>Copy floor up</b> stacks the next story. Columns glow when they carry too much.</p>
+ <p class="x">Put up your own building or bridge, then knock it down. The weight is real: skimp and it comes down before you get to wreck it.</p>
+ <p><b>Build:</b> tap or drag to place columns, floors and walls. <b>Copy floor up</b> stacks the next story. Parts glow when they carry too much.</p>
+ <p><b>Bridge:</b> piers, road, towers and cables. <b>Test it</b> sends a car, a truck, then a convoy across.</p>
  <p class="x">Right-drag or two fingers turns the view. Wheel or pinch zooms. WASD moves the view while building and the crane while wrecking.</p>
- <div class="row" id="kinds"><button data-k="empty" class="on">Empty lot</button><button data-k="start">Starter building</button></div>
+ <div class="row" id="kinds"><button data-k="empty" class="on">Empty lot</button><button data-k="start">Starter building</button><button data-k="river">Empty river</button><button data-k="bridge">Starter bridge</button></div>
  <div class="row"><button id="go" disabled>LOADING...</button></div>
 </section></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -199,7 +200,8 @@ function groundTex(S0){
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),lit(new THREE.MeshLambertMaterial()));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 /* the places: what stands there, where the water is, where the crane goes */
 const SC={
-  apt:{pave:[-14,14,-10,14],road:1,water:[],mast:[-20,-13],start:[-13,10],h:44,name:'lot',tree:(x,z)=>!(Math.abs(x)<17&&z>-15&&z<14)}
+  apt:{pave:[-14,14,-10,14],road:1,water:[],mast:[-20,-13],start:[-13,10],h:44,name:'lot',tree:(x,z)=>!(Math.abs(x)<17&&z>-15&&z<14)},
+  river:{pave:[0,0,0,0],water:[[-25.5,25.5,-80,80]],mast:[0,-20],start:[0,11],h:54,name:'river',tree:(x,z)=>Math.abs(z)>8&&Math.abs(x)>30&&!(z>8&&z<22&&Math.abs(x)<44)}
   };
 const WU={value:0},waterM=new THREE.MeshLambertMaterial({color:0xffffff});waterM.onBeforeCompile=q=>{q.uniforms.uT=WU;
   q.vertexShader='varying vec2 vW2;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW2=(modelMatrix*vec4(position,1.)).xz;');
@@ -207,7 +209,7 @@ const WU={value:0},waterM=new THREE.MeshLambertMaterial({color:0xffffff});waterM
     float a=sin(t.x*.11+T*.7+sin(t.y*.23+T*.4)*1.6)+sin(t.y*.31-T*.9+sin(t.x*.09)*2.);float n=h13(vec3(t,floor(T*2.)));
     vec3 c=mix(vec3(.13,.29,.37),vec3(.2,.42,.5),step(.35,a+n*.5));if(a>1.6&&n>.45)c=vec3(.62,.78,.8);diffuseColor.rgb=c;`)};lit(waterM);
 const env=new THREE.Group;scene.add(env);
-function setGround(k){const S0=SC[k];if(!S0.tex)S0.tex=groundTex(S0);ground.material.map=S0.tex;ground.material.needsUpdate=true;env.children.forEach(o=>o.geometry.dispose());env.clear();
+function setGround(k){const S0=SC[k];if(!S0.tex)S0.tex=groundTex(S0);ground.material.map=S0.tex;ground.material.needsUpdate=true;env.traverse(o=>{if(o.geometry)o.geometry.dispose()});env.clear();
   for(const w of S0.water){const m=new THREE.Mesh(new THREE.PlaneGeometry(w[1]-w[0],w[3]-w[2]),waterM);m.rotation.x=-Math.PI/2;m.position.set((w[0]+w[1])/2,.02,(w[2]+w[3])/2);m.receiveShadow=true;env.add(m)}}
 function splash(x,z,n){for(let i=0;i<n;i++){const a=rnd(6.283),q=rnd(.5,3);part(4,x+Math.cos(a)*q*.5,.15,z+Math.sin(a)*q*.5,Math.cos(a)*q,rnd(3,5+Math.min(9,n*.25)),Math.sin(a)*q,rnd(.2,.55),rnd(.8,1.6),pick1([[.72,.86,.88],[.5,.7,.76],[.86,.93,.93]]))}if(lim('sp',90))burst(1500,300,.7,Math.min(.5,.1+n*.012))}
 /* craters and scorch marks */
@@ -331,11 +333,12 @@ function hurt(p,d,vx=0,vy=0,vz=0){if(!pieces.has(p)||p.kind==='dum'||p.kind==='t
 /* what is still held up? static: walk out from the ground; loose: walk connected clumps */
 function resolve(){
   if(G.stays)for(const q of G.stays){const p=q.p;if(pieces.has(p)&&[...p.adj].filter(a=>a.B===p.B).length<2)smash(p,0,-1,0,1.6)} /* a cable with a loose end is no cable */
-  for(const B of [...dirtySet]){dirtySet.delete(B);if(!bodies.has(B))continue;
+  if(G.river&&!G.scaf)for(const[k,ps]of KP)if(k[0]==='k')for(const p of ps.st)if(pieces.has(p)){const a=[...p.adj].filter(a=>a.B===p.B);if(a.length<2||!a.some(q=>q.kind==='col'&&q.gk&&q.gk[0]==='t'))smash(p,0,-1,0,1.6)}
+  for(const B of [...dirtySet]){dirtySet.delete(B);if(!bodies.has(B)||G.scaf&&B===STATIC)continue;
     let loose=new Set(B.ps);
     if(B===STATIC){const cost=new Map,q=[];for(const p of B.ps)if(p.ground){cost.set(p,0);q.push(p)}
       while(q.length){const p=q.shift(),c=cost.get(p);if(p.kind==='glass'||p.kind==='furn'||p.kind==='fix'&&!p.carry)continue;
-        for(const a of p.adj){let k=c;if(G.arch){if(a.shell)k++}else if(p.kind==='stay'){if(a.kind!=='slab')continue;k=0}else if(a.kind==='stay'){if(p.kind!=='col')continue}else if(a.kind==='slab'){if(p.kind!=='col'||p.wp.y>a.wp.y)k++;if(G.stays&&p.kind==='slab'&&Math.abs(p.lp.x-a.lp.x)<1)k+=2}else if(p.wp.y>a.wp.y+1&&(a.kind==='col'||a.kind==='jamb'||a.kind==='wall'))k++;
+        for(const a of p.adj){let k=c;if(G.river){if(a.kind==='col'&&(p.kind!=='col'||p.wp.y>a.wp.y+1)||a.kind==='stay'&&p.kind!=='col')continue}else if(G.arch){if(a.shell)k++}else if(p.kind==='stay'){if(a.kind!=='slab')continue;k=0}else if(a.kind==='stay'){if(p.kind!=='col')continue}else if(a.kind==='slab'){if(p.kind!=='col'||p.wp.y>a.wp.y)k++;if(G.stays&&p.kind==='slab'&&Math.abs(p.lp.x-a.lp.x)<1)k+=2}else if(p.wp.y>a.wp.y+1&&(a.kind==='col'||a.kind==='jamb'||a.kind==='wall'))k++;
           if(k>G.hop)continue;const o=cost.get(a);if(o===undefined||k<o){cost.set(a,k);q.push(a)}}}
       for(const p of cost.keys())loose.delete(p);G.stress=true}
     const comps=[];while(loose.size){const s=loose.values().next().value,cp=[s];loose.delete(s);for(let i=0;i<cp.length;i++)for(const a of cp[i].adj)if(loose.has(a)){loose.delete(a);cp.push(a)}comps.push(cp)}
@@ -344,6 +347,7 @@ function resolve(){
 
 /* column loads: each story's weight is shared out like a stiff floor plate, so losing one side overloads the next columns over */
 function stressTick(dt){
+  if(G.river)return bridgeTick(dt);
   if(!G.stress&&!G.over)return;G.over=0;G.mu=0;const N=G.nst,F=N*G.ng,W=new Array(F).fill(0),X=W.slice(),Z=W.slice(),S=W.map(()=>[]),live=[];
   for(const p of STATIC.ps)if(p.bld&&p.stiff&&p.story>=0&&p.story<N){S[p.grp*N+p.story].push(p);if(G.tops&&p.story===N-1)live[p.grp]=G.tops[p.grp]}
   for(const p of STATIC.ps){if(!p.bld)continue;let g=p.grp;if(g<0){let b=1e9;live.forEach((x,i)=>{const d=Math.abs(p.wp.x-x);if(d<b){b=d;g=i}});if(g<0)continue}
@@ -416,16 +420,17 @@ const link=(a,b)=>{a.adj.add(b);b.adj.add(a)};
 const NX=6,NZ=4,MAXF=8,CAP=60,CELLM=4,KP=new Map,drops=[];
 let D={},level=0,cat='c',undoS=[],hookX=null,hookZ=null,fellT=0,usedMouse=false,stroke=null,synT=0;
 const nx=i=>(i-NX/2)*CELLM,nz=k=>(k-NZ/2)*CELLM,K=(...a)=>a.join(',');
-const OPT={c:[],s:[],w:[['win','Window'],['balc','Balcony'],['door','Door'],['glass','Glass'],['brick','Brick'],['low','Ledge']],r:[['auto','Finish roof'],['tank','Tank'],['solar','Solar'],['hut','Hut'],['garden','Garden'],['ac','AC unit']],x:[]},sel={w:'win',r:'auto'};
-const order=ks=>ks.map(k=>[k,k.split(',')]).sort((a,b)=>a[1][1]-b[1][1]||'crws'.indexOf(a[1][0])-'crws'.indexOf(b[1][0])).map(q=>q[0]);
+const OPT={c:[],s:[],w:[['win','Window'],['balc','Balcony'],['door','Door'],['glass','Glass'],['brick','Brick'],['low','Ledge']],r:[['auto','Finish roof'],['tank','Tank'],['solar','Solar'],['hut','Hut'],['garden','Garden'],['ac','AC unit']],x:[],p:[],d:[['road','Concrete'],['wood','Wood'],['truss','Steel truss']],t:[['1','20 ft'],['2','40 ft'],['3','60 ft']],k:[]},sel={w:'win',r:'auto',d:'road',t:'3'};
+const order=ks=>river()?ks.slice().sort((a,b)=>'pdtk'.indexOf(a[0])-'pdtk'.indexOf(b[0])||a.slice(2)-b.slice(2)):ks.map(k=>[k,k.split(',')]).sort((a,b)=>a[1][1]-b[1][1]||'crws'.indexOf(a[1][0])-'crws'.indexOf(b[1][0])).map(q=>q[0]);
 function topLevel(){let t=0;for(const k in D)if(k[0]==='s')t=Math.max(t,+k.split(',')[1]+1);return t}
-const camY=()=>mode==='build'?clamp(level*SH*.75-3,-3,18):(Math.max(3,topLevel())-6)*1.4;
+const camY=()=>river()?(innerHeight<480&&mode==='build'?-4:3):mode==='build'?clamp(level*SH*.75-3,-3,18):(Math.max(3,topLevel())-6)*1.4;
 const lob=p=>{const a=[],b=[];for(let i=0;i<3;i++){const c=p.lp.getComponent(i);a.push(c-p.s[i]/2);b.push(c+p.s[i]/2)}return[a,b]};
 /* a new piece takes hold of whatever it touches */
 function join(p){const [al,ah]=lob(p);for(const q of STATIC.ps){if(q===p||Math.abs(q.lp.y-p.lp.y)>4||Math.abs(q.lp.x-p.lp.x)>4.6||Math.abs(q.lp.z-p.lp.z)>4.6)continue;const [bl,bh]=lob(q);let n=0,ok=true;
     for(let i=0;i<3;i++){const o=Math.min(ah[i],bh[i])-Math.max(al[i],bl[i]);if(o<-.07){ok=false;break}if(o>.08)n++}if(ok&&n>=2)link(p,q)}}
 const SH=3,CONC=hex(0x9c968a),WALL=hex(0xc3b494),CUR=[0xa8322c,0x2f6f9f,0xd8cda8,0x3f7f6a].map(hex),AWN=[0x2f8f86,0x3b7fa8,0xb23a34].map(hex);
 function make(key,val){
+  if(river())return makeR(key,val);
   const a=key.split(','),t=a[0],f=+a[1],y=f*SH,ps=[],{add}=builder();
   const put=(kind,mat,x,yy,z,sx,sy,sz,col,o={})=>{const p=add(kind,mat,x,yy,z,sx,sy,sz,col,{story:f,...o});if(mode==='build')p.lim=2.6;ps.push(p);return p};
   if(t==='c')put('col',MAT.concrete,nx(+a[2]),y+1.375,nz(+a[3]),.5,2.75,.5,CONC,{stiff:1});
@@ -453,22 +458,22 @@ function putKey(key,val,delay){dropKey(key);D[key]=val;const ps=make(key,val);KP
   if(delay!==undefined){ps.forEach(p=>{p.hid=true;p.dy=6;draw(p)});drops.push({key,ps,t:-delay});hookX=ps[0].lp.x;hookZ=ps[0].lp.z}return ps}
 function dropKey(key){const ps=KP.get(key);delete D[key];if(!ps)return;KP.delete(key);for(const p of ps)if(pieces.has(p)&&p.B===STATIC)kill(p);G.stress=true;dirtySet.add(STATIC)}
 /* go from the building that stands now to another one, touching only what differs */
-function applyDesign(to,anim){for(const B of [...bodies])if(rubble(B))for(const p of [...B.ps])kill(p);for(const k in D)if(D[k]!==to[k])dropKey(k);let n=0;for(const k of order(Object.keys(to)))if(D[k]===undefined)putKey(k,to[k],anim?Math.min(1.6,n++*.02):0);showLevel();save()}
+function applyDesign(to,anim){if(river()){rating=0;for(const k in D)if(k[0]==='k'&&D['t,'+D[k]]!==to['t,'+D[k]])dropKey(k)}for(const B of [...bodies])if(rubble(B))for(const p of [...B.ps])kill(p);for(const k in D)if(D[k]!==to[k])dropKey(k);let n=0;for(const k of order(Object.keys(to)))if(D[k]===undefined)putKey(k,to[k],anim?Math.min(1.6,n++*.02):0);showLevel();save()}
 const rubble=B=>{if(B===STATIC||B===ball||B.dum)return false;const p=B.ps.values().next().value;return p&&p.kind!=='car'};
 const bay=(f,i,k)=>f>=0&&!!D[K('s',f,i,k)];
 /* can it go there? '' means yes */
-function why(key,val){const a=key.split(','),t=a[0],f=+a[1],q=a.slice(2).map(Number);
+function why(key,val){if(river())return whyR(key,val);const a=key.split(','),t=a[0],f=+a[1],q=a.slice(2).map(Number);
   if(t==='r'?f>MAXF:t==='w'&&val==='low'?f>MAXF:f>=MAXF)return MAXF+' floors is the limit';
   if(D[key]===undefined&&POOLS.box.free.length<420)return'This lot is full';
   if(t==='c')return f===0||bay(f-1,q[0],q[1])||bay(f-1,q[0]-1,q[1])||bay(f-1,q[0],q[1]-1)||bay(f-1,q[0]-1,q[1]-1)?'':'A column needs a floor under it';
   if(t==='s'){const[i,k]=q;return[[0,0],[1,0],[0,1],[1,1]].some(o=>D[K('c',f,i+o[0],k+o[1])])||bay(f,i-1,k)||bay(f,i+1,k)||bay(f,i,k-1)||bay(f,i,k+1)?'':'A floor needs a column to sit on'}
   if(t==='w'){const[d,i,k]=q;return f===0||bay(f-1,i,k)||(d?bay(f-1,i-1,k):bay(f-1,i,k-1))?'':'A wall needs a floor under it'}
   return f===0||bay(f-1,...q)?'':'That needs a floor under it'}
-function tryPut(key,val){if(D[key]===val)return false;const no=why(key,val);if(no){if(lim('no',900))say(no);return false}putKey(key,val,0);return true}
+function tryPut(key,val){if(D[key]===val)return false;const no=why(key,val);if(no){if(lim('no',900))say(no);return false}putKey(key,val,0);if(river()){rating=0;if(key[0]==='t')refit(+key.slice(2))}return true}
 
 /* ---------- pointing at the grid ---------- */
 const onY=(cx,cy,y)=>{setRay(cx,cy);const t=(y-ray.o.y)/ray.d.y;return[(ray.o.x+ray.d.x*t)/CELLM+NX/2,(ray.o.z+ray.d.z*t)/CELLM+NZ/2]};
-function target(cx,cy,lock){const f=level;
+function target(cx,cy,lock){const f=level;if(river()&&cat!=='x')return targetR(cx,cy);
   if(cat==='c'){const[u,v]=onY(cx,cy,f*SH),i=Math.round(u),k=Math.round(v);return i<0||k<0||i>NX||k>NZ?null:{key:K('c',f,i,k),val:1,p:[nx(i),f*SH+1.375,nz(k)],s:[.6,2.75,.6]}}
   if(cat==='s'){const[u,v]=onY(cx,cy,f*SH+SH),i=Math.floor(u),k=Math.floor(v);return i<0||k<0||i>=NX||k>=NZ?null:{key:K('s',f,i,k),val:1,p:[nx(i)+2,f*SH+2.875,nz(k)+2],s:[3.95,.3,3.95]}}
   if(cat==='w'){const low=sel.w==='low',[u,v]=onY(cx,cy,f*SH+(low?.35:1.4));let d=lock?lock.d:Math.abs(v-Math.round(v))<Math.abs(u-Math.round(u))?0:1;
@@ -483,7 +488,7 @@ function target(cx,cy,lock){const f=level;
 const ghost=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xf5b800,transparent:true,opacity:.5,depthTest:false,depthWrite:false}));ghost.visible=false;ghost.renderOrder=7;scene.add(ghost);
 function hover(x,y){const t=target(x,y,stroke&&stroke.lock);ghost.visible=!!t&&!(cat==='r'&&sel.r==='auto');if(!t)return;ghost.position.set(...t.p);ghost.scale.set(...t.s);ghost.material.color.setHex(t.del||why(t.key,t.val)?0xff3a1a:0xf5b800)}
 function startStroke(x,y){stroke=stroke||{};stroke.on=true;stroke.snap={...D};stroke.x=x;stroke.y=y;if(cat==='r'&&sel.r==='auto'){finishRoof();stroke.on=false;return}dab(x,y);hover(x,y)}
-function dab(x,y){const t=target(x,y,stroke.lock);if(!t)return;if(t.del){if(stroke.did)return;stroke.did=true;const ps=KP.get(t.key)||[];for(const p of ps)dust(p.wp.x,p.wp.y,p.wp.z,1,1.4,.8);SFX.crunch(.3);dropKey(t.key);return}
+function dab(x,y){const t=target(x,y,stroke.lock);if(!t)return;if(t.del){if(stroke.did)return;stroke.did=true;const ps=KP.get(t.key)||[];for(const p of ps)dust(p.wp.x,p.wp.y,p.wp.z,1,1.4,.8);SFX.crunch(.3);dropKey(t.key);if(river()){rating=0;prune()}return}
   if(cat==='w'&&!stroke.lock)stroke.lock={d:t.d,l:t.l};tryPut(t.key,t.val)}
 function paintTo(x,y){const n=Math.ceil(Math.hypot(x-stroke.x,y-stroke.y)/9);for(let i=1;i<=n;i++)dab(stroke.x+(x-stroke.x)*i/n,stroke.y+(y-stroke.y)*i/n);stroke.x=x;stroke.y=y;hover(x,y)}
 function endStroke(){if(stroke&&stroke.snap)keep(stroke.snap)}
@@ -493,19 +498,19 @@ function undo(){const s=undoS.pop();if(!s)return say('Nothing to undo');applyDes
 /* the last four buildings are kept */
 let bid=0;
 function books(){try{const o=JSON.parse(localStorage.getItem('bnb-designs'));return Array.isArray(o)?o.filter(b=>b&&b.d&&typeof b.d==='object').slice(0,4):[]}catch(e){return[]}}
-function save(){if(!playing||!Object.keys(D).length)return;const l=books().filter(b=>b.id!==bid);l.unshift({id:bid,d:D});try{localStorage.setItem('bnb-designs',JSON.stringify(l.slice(0,4)))}catch(e){}}
+function save(){if(!playing||!Object.keys(D).length)return;const l=books().filter(b=>b.id!==bid);l.unshift({id:bid,d:D,m:kind,r:rating});try{localStorage.setItem('bnb-designs',JSON.stringify(l.slice(0,4)))}catch(e){}}
 function load(id){const b=books().find(b=>b.id===id),n={};if(!b)return null;for(const k in b.d)if(good(k,b.d[k]))n[k]=b.d[k];return n}
-const good=(k,v)=>{const a=k.split(','),q=a.slice(1).map(Number),I=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m;if(!q.every(Number.isInteger)||!I(q[0],MAXF))return false;const[f,x,y,z]=q;
+const good=(k,v)=>{if(river())return goodR(k,v);const a=k.split(','),q=a.slice(1).map(Number),I=(v,m)=>Number.isInteger(v)&&v>=0&&v<=m;if(!q.every(Number.isInteger)||!I(q[0],MAXF))return false;const[f,x,y,z]=q;
   return a[0]==='c'?q.length===3&&f<MAXF&&I(x,NX)&&I(y,NZ)&&v===1:a[0]==='s'?q.length===3&&f<MAXF&&I(x,NX-1)&&I(y,NZ-1)&&v===1:a[0]==='r'?q.length===3&&I(x,NX-1)&&I(y,NZ-1)&&OPT.r.some(o=>o[0]===v&&v!=='auto'):a[0]==='w'&&q.length===4&&(v==='low'||f<MAXF)&&I(x,1)&&I(y,NX-1+x)&&I(z,NZ-x)&&OPT.w.some(o=>o[0]===v)};
 
 /* ---------- building moves ---------- */
-function setCat(c){cat=c;document.querySelectorAll('#cat button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));const o=$('opt');o.textContent='';for(const [v,n] of OPT[c]){const b=document.createElement('button');b.textContent=n;b.classList.toggle('on',sel[c]===v&&v!=='auto');b.onclick=()=>v==='auto'?finishRoof():setOpt(c,v);o.appendChild(b)}ghost.visible=false;if(c==='r'&&level<topLevel())setLevel(topLevel());hud()}
+function setCat(c){catBar();cat=c;document.querySelectorAll('#cat button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));const o=$('opt');o.textContent='';for(const [v,n] of OPT[c]){const b=document.createElement('button');b.textContent=n;b.classList.toggle('on',sel[c]===v&&v!=='auto');b.onclick=()=>v==='auto'?finishRoof():setOpt(c,v);o.appendChild(b)}ghost.visible=false;if(c==='r'&&!river()&&level<topLevel())setLevel(topLevel());hud()}
 function setOpt(c,v){sel[c]=v;setCat(c)}
 function nextOpt(n){const o=OPT[cat];if(!o.length)return;const i=o.findIndex(q=>q[0]===sel[cat]);setOpt(cat,o[(i+n+o.length)%o.length][0])}
 function setLevel(l){level=clamp(l,0,Math.min(MAXF,topLevel()+(hasCols(topLevel())?0:0)));showLevel();gizmo();ghost.visible=false;hud()}
 const hasCols=f=>Object.keys(D).some(k=>k.startsWith('c,'+f+','));
 /* stories above the one you are working on are hidden, so you can see where you build */
-function showLevel(){for(const [k,ps] of KP){const a=k.split(','),h=mode==='build'&&+a[1]>level;for(const p of ps)if(!drops.some(d=>d.ps===ps)&&p.hid!==h){p.hid=h;draw(p)}}}
+function showLevel(){if(river())return;for(const [k,ps] of KP){const a=k.split(','),h=mode==='build'&&+a[1]>level;for(const p of ps)if(!drops.some(d=>d.ps===ps)&&p.hid!==h){p.hid=h;draw(p)}}}
 function copyUp(){const f=level&&level===topLevel()&&!hasCols(level)?level-1:level,ks=Object.keys(D).map(k=>[k,k.split(',')]).filter(q=>+q[1][1]===f);if(!ks.some(q=>q[1][0]==='s'))return say('Lay the floor on top first','Use Floor, then tap between the columns');if(f+1>=MAXF)return say(MAXF+' floors is the limit');
   const snap={...D},to={...D},up=f+1,top=topLevel();
   if(top===up)for(const k in D){const a=k.split(',');if(+a[1]===up&&(a[0]==='r'||D[k]==='low')){delete to[k];a[1]=up+1;to[a.join(',')]=D[k]}} /* what stood on the roof rides up */
@@ -521,23 +526,23 @@ function starter(){const o={};for(let f=0;f<3;f++){for(let i=1;i<6;i++)for(let k
   return o}
 /* every tick while building: drop things in, notice what fell, warn about tired columns */
 function buildTick(dt){
-  for(let n=drops.length;n--;){const d=drops[n];d.t+=dt;if(d.t<0)continue;const live=d.ps.filter(p=>pieces.has(p)),f=+d.key.split(',')[1],h=f>level,y=Math.max(0,5*(1-(d.t/.24)**2));for(const p of live){p.hid=h;p.dy=y||0;draw(p)}
+  for(let n=drops.length;n--;){const d=drops[n];d.t+=dt;if(d.t<0)continue;const live=d.ps.filter(p=>pieces.has(p)),f=+d.key.split(',')[1],h=!river()&&f>level,y=Math.max(0,5*(1-(d.t/.24)**2));for(const p of live){p.hid=h;p.dy=y||0;draw(p)}
     if(!y||!live.length){drops.splice(n,1);if(live.length){const p=live[0];if(lim('th',45)){thump(d.key[0]==='s'?70:120,.16,.4);burst(900,200,.08,.16)}for(const q of[-1,1])dust(p.wp.x+q*p.s[0]*.4,p.wp.y-p.s[1]/2,p.wp.z+q*p.s[2]*.4,1,1.2,.45)}}}
   if(hookX!==null){T.tx=hookX;T.tz=hookZ}
-  if((synT+=dt)<.15)return;synT=0;let fell=0;
+  if(river()||(synT+=dt)<.15)return;synT=0;let fell=0;
   for(const [k,ps] of [...KP]){if(ps.every(p=>pieces.has(p)&&p.B===STATIC))continue;fell++;for(const p of ps)if(p.hid){p.hid=false;draw(p)}KP.delete(k);delete D[k];for(const p of ps)if(pieces.has(p)&&p.B===STATIC)kill(p)}
   if(fell){const gave=G.tired&&G.t-G.tired<4;fellT=3;save();if(level>topLevel())setLevel(topLevel());if(lim('fell',3000))say(gave?'A COLUMN GAVE OUT':'NOTHING WAS HOLDING THAT UP',gave?'It carried too much. Add more columns under the heavy parts. Undo puts it back.':'Floors can hang out one bay past a column, no more. Undo puts it back.')}
   for(const p of STATIC.ps)if(p.stiff){const e=p.u>1?1:p.u>.8?.45:0;if(p.u>1)G.tired=G.t;if((p.ember||0)!==e){p.ember=e;setInfo(p)}}
   for(const B of [...bodies])if(rubble(B)&&B.age>5)for(const p of [...B.ps]){dust(p.wp.x,p.wp.y,p.wp.z,1,.6,.6);kill(p)}}
-function buildHud(){const top=topLevel(),n=KP.size;$('pct').textContent=level>=top&&level&&!hasCols(level)?'ROOF':'FLOOR '+(level+1);
+function buildHud(){if(river())return buildHudR();const top=topLevel(),n=KP.size;$('pct').textContent=level>=top&&level&&!hasCols(level)?'ROOF':'FLOOR '+(level+1);
   const m=Math.round(G.mu*100);$('stat').textContent=`${n} part${n===1?'':'s'}  ${Math.round(top*9.84)} ft tall${n?`  load ${m}%`:''}`;
   const c=hasCols(level),s=Object.keys(D).some(k=>k.startsWith('s,'+level+','));
   $('hint').textContent=m>100?'Overloaded! Add columns under the glowing ones, fast.':m>80?'Glowing columns are close to their limit.':!c&&!s?(level?'Columns go up another story, Roof finishes it off.':'Tap or drag along the dots to stand columns.'):!s?'Now pick Floor and tap between the columns.':level+1<MAXF&&level+1>=top?'Add walls, then Copy floor up.':''}
-function buildKey(e){const c={Digit1:'c',Digit2:'s',Digit3:'w',Digit4:'r',Digit5:'x'}[e.code];if(c)return setCat(c);if(e.code==='KeyZ')undo();if(e.code==='KeyC')copyUp();if(e.code==='KeyR'||e.code==='PageUp')setLevel(level+1);if(e.code==='KeyF'||e.code==='PageDown')setLevel(level-1);if(e.code==='KeyX'||e.code==='Tab'){e.preventDefault();nextOpt(1)}}
+function buildKey(e){if(river()){const i='12345'.indexOf(e.code.slice(5));if(e.code.startsWith('Digit')&&i>=0)return setCat(CATS.river[i][0]);if(e.code==='KeyC')return mirror();if(e.code==='KeyT')return goTest();if(!['KeyZ','KeyX','Tab'].includes(e.code))return}const c={Digit1:'c',Digit2:'s',Digit3:'w',Digit4:'r',Digit5:'x'}[e.code];if(c)return setCat(c);if(e.code==='KeyZ')undo();if(e.code==='KeyC')copyUp();if(e.code==='KeyR'||e.code==='PageUp')setLevel(level+1);if(e.code==='KeyF'||e.code==='PageDown')setLevel(level-1);if(e.code==='KeyX'||e.code==='Tab'){e.preventDefault();nextOpt(1)}}
 function panKeys(dt){const x=(keys.KeyD?1:0)-(keys.KeyA?1:0),y=(keys.KeyW?1:0)-(keys.KeyS?1:0);if(!x&&!y)return;const c=Math.cos(view.yaw),s=Math.sin(view.yaw),k=view.h*.6*dt;view.x=clamp(view.x+(x*c-y*s)*k,-25,25);view.z=clamp(view.z+(-x*s-y*c)*k,-25,25)}
 
 /* ---------- from site to target and back ---------- */
-function goWreck(){if(!topLevel())return say('Build at least one floor first');if(G.mu>1)return say('It is about to come down by itself!');mode='wreck';tool='ball';view.x=view.z=0;newWorld();ui();say('WRECK IT','Your building is saved')}
+function goWreck(){if(river()){if(!roadN())return say('Lay some road first');if(G.mu>1)return say('It is about to come down by itself!','The glowing parts need help first')}else if(!topLevel())return say('Build at least one floor first');if(G.mu>1)return say('It is about to come down by itself!');mode='wreck';tool='ball';view.x=view.z=0;newWorld();ui();say('WRECK IT',`Your ${river()?'bridge':'building'} is saved`)}
 function goBuild(){mode='build';if(slow)tog();level=topLevel();newWorld();ui();setCat(cat)}
 /* furniture goes in when the builders leave */
 function fitOut(){const {add}=builder();for(const k in D){const a=k.split(',');if(a[0]!=='s')continue;const f=+a[1],i=+a[2],q=+a[3];if(f&&!bay(f-1,i,q)||rnd()<.3)continue;const x=nx(i)+2,z=nz(q)+2,y=f*SH;
@@ -547,8 +552,10 @@ function fitOut(){const {add}=builder();for(const k in D){const a=k.split(',');i
 function settleCap(){G.stress=true;stressTick(0);for(let f=0;f<MAXF;f++){const u=Math.max(0,...[...STATIC.ps].filter(p=>p.stiff&&p.story===f).map(p=>p.u||0));if(G.cap[f])G.cap[f]=Math.min(CAP,G.cap[f]*Math.max(1,u*1.5))}G.stress=true}
 let startK='empty';
 function pickStart(k){startK=k;document.querySelectorAll('#kinds button').forEach(c=>c.classList.toggle('on',c.dataset.k===k))}
-function menu(){const box=$('kinds');box.querySelectorAll('.old').forEach(b=>b.remove());const l=books();for(const b of l){const e=document.createElement('button');e.className='old';e.dataset.k='id'+b.id;const f=Math.max(0,...Object.keys(b.d).filter(k=>k[0]==='s').map(k=>+k.split(',')[1]+1))||0,n=Object.keys(b.d).length;e.textContent=`Yours: ${f} floor${f===1?'':'s'}, ${n} part${n===1?'':'s'}`;e.onclick=()=>pickStart(e.dataset.k);box.appendChild(e)}if(l.length)pickStart('id'+l[0].id)}
-function begin(){const id=startK.startsWith('id')?+startK.slice(2):0,l=id&&load(id);bid=l?id:Date.now();D=l||(startK==='start'?starter():{});undoS=[];mode='build';level=topLevel();if(slow)tog();newWorld();$('card').hidden=true;playing=true;save();ui();setCat(level?'r':'c')}
+function menu(){const box=$('kinds');box.querySelectorAll('.old').forEach(b=>b.remove());const l=books();for(const b of l){const e=document.createElement('button');e.className='old';e.dataset.k='id'+b.id;if(b.m==='river'){e.textContent=`Your bridge: ${Object.keys(b.d).length} parts${b.r?', holds a '+(['','car','truck','convoy'][b.r]||'car'):''}`;e.onclick=()=>pickStart(e.dataset.k);box.appendChild(e);continue}const f=Math.max(0,...Object.keys(b.d).filter(k=>k[0]==='s').map(k=>+k.split(',')[1]+1))||0,n=Object.keys(b.d).length;e.textContent=`Yours: ${f} floor${f===1?'':'s'}, ${n} part${n===1?'':'s'}`;e.onclick=()=>pickStart(e.dataset.k);box.appendChild(e)}if(l.length)pickStart('id'+l[0].id)}
+function begin(){const id=startK.startsWith('id')?+startK.slice(2):0,bk=id&&books().find(b=>b.id===id);kind=(bk?bk.m:startK)==='river'||startK==='bridge'?'river':'apt';const l=id&&load(id);rating=l&&bk.r>0&&bk.r<4?bk.r|0:0;bid=l?id:Date.now();D=l||(startK==='start'?starter():startK==='bridge'?starterR():{});if(river())prune0();undoS=[];mode='build';level=topLevel();if(slow)tog();newWorld();$('card').hidden=true;playing=true;save();ui();setCat(river()?'p':level?'r':'c')}
+/* a saved bridge with a cable or tower that hangs on nothing would confuse the statics */
+function prune0(){for(let n=1;n;){n=0;for(const k in D)if(k[0]==='t'&&!D['p,'+k.slice(2)]||k[0]==='k'&&(!D['t,'+D[k]]||+k.slice(2)===D[k]||!(D['d,'+k.slice(2)]||D['d,'+(k.slice(2)-1)]))){delete D[k];n++}}}
 /* dots and lines of the lot at the height you work on */
 const grid=new THREE.Group,dotM=new THREE.InstancedMesh(new THREE.BoxGeometry(.5,.1,.5),new THREE.MeshBasicMaterial({color:0xf5b800}),(NX+1)*(NZ+1));dotM.frustumCulled=false;grid.add(dotM);
 {const v=[];for(let i=0;i<=NX;i++)v.push(nx(i),0,nz(0),nx(i),0,nz(NZ));for(let k=0;k<=NZ;k++)v.push(nx(0),0,nz(k),nx(NX),0,nz(k));const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xf5b800,transparent:true,opacity:.55}));l.position.y=.05;grid.add(l)}
@@ -560,7 +567,7 @@ function gizmo(){grid.position.y=level*SH+.03;for(let i=0;i<=NX;i++)for(let k=0;
   let tapT=-1e9;addEventListener('click',e=>{if(e.isTrusted&&e.target.closest&&e.target.closest('button')&&performance.now()-tapT<600){e.stopImmediatePropagation();e.preventDefault()}},true)}
 const hook=new THREE.Group;{const m=new THREE.MeshLambertMaterial({color:0xf5b800}),d=new THREE.MeshLambertMaterial({color:0x33363b});for(const[y,w,h,q]of[[.5,.9,.9,m],[-.2,.25,.7,d],[-.55,.7,.22,d]]){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,.35),q);o.position.y=y;hook.add(o)}scene.add(hook)}
 canvas.addEventListener('pointerleave',()=>{if(!stroke)ghost.visible=false});$('bUndo').onclick=undo;$('bCopy').onclick=copyUp;$('bLU').onclick=()=>level<topLevel()?setLevel(level+1):say('Lay a floor first, then go up');$('bLD').onclick=()=>setLevel(level-1);$('wreck').onclick=goWreck;$('bBack').onclick=goBuild;
-document.querySelectorAll('#cat button').forEach(b=>b.onclick=()=>setCat(b.dataset.c));
+
 
 
 function tree(x,z,s,autumn){const g=pick1([[.24,.42,.2],[.28,.46,.2],[.2,.37,.2],[.34,.49,.22]]),c=autumn?[.75,.4,.15]:g;
@@ -573,12 +580,162 @@ function car(x,z,yaw,col,y=.02){
   a(MAT.metal,0,.72,0,4.2,.66,1.8,col,{fuel:7,flam:.8,car:true});a(MAT.glass,-.2,1.3,0,2.3,.52,1.6,[.2,.3,.36],{dens:.2,hp:.5});a(MAT.metal,-.2,1.62,0,2,.12,1.55,col);
   const w=new Q4().setFromAxisAngle(new V3(1,0,0),Math.PI/2);for(const i of[-1,1])for(const j of[-1,1])a(MAT.rubber,i*1.3,.36,j*.85,.7,.28,.7,[.1,.1,.11],{shape:'cyl',lq:w,dens:1})}
 
+/* ---------- the river lot: build a bridge ----------
+   The bridge runs along x from bank to bank on RN bays of 4 m, and every part is mirrored on both sides of the road, so a design is a line:
+   p,i pier at node i   d,i road from node i to i+1 (wood, road, truss)   t,i tower on pier i (1 to 3 sections)   k,i cable from node i to tower number value
+   Nothing falls while you build (scaffolding). Testing or wrecking takes the scaffolding away and bridgeTick does the real statics:
+   spans bend between supports, overhangs bend at their root, cables pull harder the flatter they are, towers tip if one side pulls more. */
+const RN=14,RE=28,RTOP=6.75,rx=i=>(i-RN/2)*CELLM,RW_={wood:.5,road:1,truss:1.4},RCAP={wood:22,road:40,truss:130},CABCAP=24,LEGCAP=110,TIPCAP=185,RED=[.8,.27,.13],STEEL=[.42,.5,.55];
+const PRICE={p:120,t:80,k:15,wood:15,road:40,truss:90},river=()=>kind==='river';
+let rating=0,TR=null;
+const cost=()=>{let c=0;for(const k in D)c+=k[0]==='d'?PRICE[D[k]]:k[0]==='t'?PRICE.t*D[k]:PRICE[k[0]];return c},money=c=>c<1000?'$'+c+'K':'$'+(c/1000).toFixed(2)+'M';
+const roadN=()=>{let n=0;for(let i=0;i<RN;i++)if(D['d,'+i])n++;return n};
+const cabY=(h,d)=>5.2+h*6-(5-Math.min(5,Math.abs(d)))*(h===3?1.5:h===2?1:.4); /* how high a cable takes hold of its tower */
+function makeR(key,val){
+  const t=key[0],i=+key.slice(2),x=rx(i),ps=[],{add}=builder(),at=k=>KP.get(k)||{},X=new V3(1,0,0);
+  const put=(kd,mat,px,y,z,sx,sy,sz,col,o={})=>{const p=add(kd,mat,px,y,z,sx,sy,sz,col,o);p.gk=key;if(mode!=='wreck')p.lim=.45;ps.push(p);return p},hold=(p,list)=>{for(const q of list)if(q&&pieces.has(q))link(p,q)};
+  if(t==='p'){ps.leg=[-1,1].map(e=>{const a=put('col',MAT.concrete,x,1.5,e*4.65,1.7,3,1.3,CONC),b=put('col',MAT.concrete,x,4.5,e*4.65,1.5,3,1.15,CONC);link(a,b);return[a,b]});
+    const b=ps.beam=put('col',MAT.concrete,x,5.7,0,1.3,1.1,8.1,CONC);ps.leg.forEach((l,s)=>{link(b,l[1]);hold(l[1],[(at('t,'+i).tw||[[],[]])[s][0]])});for(const k of[i-1,i])hold(b,at('d,'+k).sl||[])}
+  else if(t==='d'){const wood=val==='wood',cx=x+2;ps.sl=[-1,1].map((e,s)=>{const p=put('slab',wood?MAT.wood:MAT.concrete,cx,wood?6.58:6.5,e*2,4,wood?.34:.5,4,wood?[.5,.35,.21]:[.33,.34,.37],{dens:wood?.5:.7,hp:wood?1:1.9,fuel:wood?24:0,flam:1});
+      hold(p,[(at('d,'+(i-1)).sl||[])[s],(at('d,'+(i+1)).sl||[])[s],at('p,'+i).beam,at('p,'+(i+1)).beam,i===0&&G.ab[0],i===RN-1&&G.ab[1],(at('k,'+i).st||[])[s],(at('k,'+(i+1)).st||[])[s]]);
+      const f=(m,px,y,z,a,b,c,col,o)=>{const q=put('fix',m,px,y,z,a,b,c,col,{dens:.5,...o});link(q,p);return q};
+      if(val==='truss'){f(MAT.metal,cx,9.5,e*3.9,4,.3,.3,STEEL,{hp:.8});f(MAT.metal,x+.14,8.1,e*3.9,.24,2.6,.24,STEEL,{hp:.8});const dn=new V3(3.6,(i<RN/2?1:-1)*2.5,0),L=dn.length();f(MAT.metal,cx+.1,8.1,e*3.9,L,.22,.22,STEEL,{hp:.8,lq:new Q4().setFromUnitVectors(X,dn.normalize())});f(MAT.metal,cx,7.15,e*3.9,4,.14,.12,STEEL);if(e>0)f(MAT.metal,x+.14,9.5,0,.2,.2,7.6,STEEL)}
+      else f(wood?MAT.wood:MAT.metal,cx,7.15,e*3.9,4,wood?.5:.8,.12,wood?[.45,.31,.19]:[.62,.64,.64],{fuel:wood?8:0,flam:1});
+      if(!wood&&val!=='truss'&&i%3===1){f(MAT.metal,cx,8.9,e*3.62,.16,4.3,.16,[.3,.32,.35],{hp:.2});f(MAT.metal,cx,11,e*3.1,.3,.14,1.3,[.95,.85,.5],{hp:.2})}
+      if(!wood&&e>0)f(MAT.cloth,cx,6.78,0,2,.06,.2,[.95,.75,.2],{hp:.2,dens:.3});return p});link(ps.sl[0],ps.sl[1])}
+  else if(t==='t'){ps.tw=[-1,1].map((e,s)=>{const a=[];for(let j=0;j<val*2;j++){const p=put('col',MAT.metal,x,7.5+j*3,e*4.65,1.1,3,1.1,RED,{dens:.6});if(j)link(a[j-1],p);a.push(p)}hold(a[0],[((at('p,'+i).leg||[[],[]])[s])[1]]);return a});
+    for(let j=1;j<=val;j++){const b=put('col',MAT.metal,x,5.5+j*6,0,1,.9,8.2,RED,{dens:.5});for(const a of ps.tw)link(b,a[j*2-1])}}
+  else{const tx=rx(val),h=D['t,'+val],y=cabY(h,i-val),tw=at('t,'+val).tw||[[],[]];ps.st=[-1,1].map((e,s)=>{const a=new V3(tx,y,e*4.4),b=new V3(x,6.8,e*3.85),d=b.clone().sub(a),L=d.length(),m=a.clone().add(b).multiplyScalar(.5);
+      const p=put('stay',MAT.metal,m.x,m.y,m.z,L,.17,.17,[.88,.86,.78],{dens:.5,lq:new Q4().setFromUnitVectors(X,d.normalize())});hold(p,[tw[s][clamp((y-6)/3|0,0,tw[s].length-1)],(at('d,'+i).sl||[])[s],(at('d,'+(i-1)).sl||[])[s],i===0&&G.ab[0],i===RN&&G.ab[1]]);return p})}
+  return ps}
+/* can it go there? */
+function whyR(key,val){const t=key[0],i=+key.slice(2);
+  if(D[key]===undefined&&POOLS.box.free.length<420)return'This lot is full';
+  if(t==='p')return i<1||i>=RN?'The bank holds the road up here':i>4&&i<10?'Boats need the middle, keep it clear':'';
+  if(t==='t')return D['p,'+i]?'':'A tower stands on a pier';
+  if(t==='k')return!D['t,'+val]?'A cable needs a tower close by':i===val?'That is right under the tower':D['d,'+i]||D['d,'+(i-1)]?'':'A cable needs road to hold';
+  return''}
+const near=(i,t,far)=>{let b=null,bd=far;for(let k=0;k<=RN;k++)if(D[t+','+k]&&Math.abs(k-i)<bd){bd=Math.abs(k-i);b=k}return b};
+/* parts that lost what they stand on or hang from go too */
+function prune(){for(let n=1;n;){n=0;for(const k in D)if(k[0]==='t'||k[0]==='k')if(whyR(k,D[k])&&POOLS.box.free.length>=420){dropKey(k);n++}}}
+function refit(i){for(const k in D)if(k[0]==='k'&&D[k]===i)putKey(k,i)} /* a tower changed height: string its cables again */
+function targetR(cx,cy){
+  const y=cat==='p'?3:RTOP;setRay(cx,cy);const q=(y-ray.o.y)/ray.d.y,u=(ray.o.x+ray.d.x*q)/CELLM+RN/2,z=ray.o.z+ray.d.z*q;if(Math.abs(z)>17)return null;const i=Math.round(u);
+  if(cat==='d'){const j=Math.floor(u);return j<0||j>=RN?null:{key:'d,'+j,val:sel.d,p:[rx(j)+2,6.6,0],s:[3.9,.75,8.1]}}
+  if(i<0||i>RN)return null;
+  if(cat==='p')return{key:'p,'+i,val:1,p:[rx(i),3.1,0],s:[1.9,6.3,10.8]};
+  if(cat==='t'){const n=near(u,'p',1.7),j=n===null?i:n,h=+sel.t;return{key:'t,'+j,val:h,p:[rx(j),6+h*3,0],s:[1.5,h*6,10.6]}}
+  if(cat==='k'){const n=near(i+(i<RN/2?-.01:.01),'t',5.5);if(n===i)return null;return{key:'k,'+i,val:n,p:[rx(i),6.8,0],s:[.9,.7,8.6]}}
+  return null}
+const goodR=(k,v)=>{const i=+k.slice(2);return/^[pdtk],\d+$/.test(k)&&i<=RN&&(k[0]==='p'?v===1&&!(i<1||i>=RN||i>4&&i<10):k[0]==='d'?i<RN&&['wood','road','truss'].includes(v):k[0]==='t'?[1,2,3].includes(v):Number.isInteger(v)&&v>0&&v<RN)};
+function starterR(){const o={};for(let i=0;i<RN;i++)o['d,'+i]='road';for(const i of[4,10]){o['p,'+i]=1;o['t,'+i]=3}for(const i of[1,2,3,5,6,7])o['k,'+i]=4;for(const i of[8,9,11,12,13])o['k,'+i]=10;return o}
+/* copy the left half to the right */
+function mirror(){const snap={...D},to={};for(const k in D){const i=+k.slice(2),t=k[0],m=t==='d'?RN-1-i:RN-i;if(t==='d'?i<RN/2:i<=RN/2){if(t==='k'&&D[k]>RN/2)continue;to[k]=D[k];if(m!==i)to[t+','+m]=t==='k'?RN-D[k]:D[k]}}
+  if(!Object.keys(to).length)return say('Build the left half first');applyDesign(to,true);keep(snap);hud()}
+
+/* ---------- what the bridge carries ---------- */
+const ok=p=>!!p&&p.B===STATIC&&pieces.has(p),weak=p=>.4+.6*Math.max(0,p.hp)/p.hp0;
+function bridgeTick(dt){
+  G.mu=0;const at=k=>KP.get(k),use=(p,u)=>{if(!p)return;if(!(p.u>u&&p.ut===G.t))p.u=u;p.ut=G.t;if(u>G.mu)G.mu=u},fails=[],legL=[new Float64Array(RN+1),new Float64Array(RN+1)],N1=RN+1;
+  G.sag=G.sag||[new Float32Array(N1),new Float32Array(N1)];const want=[new Float32Array(N1),new Float32Array(N1)],tws=[];
+  for(let s=0;s<2;s++){
+    const seg=[],w=[],cp=[],rigid=[],cab=[],R_=new Float64Array(N1),um=new Float64Array(RN);
+    for(let i=0;i<RN;i++){const q=at('d,'+i),p=q&&q.sl[s];seg[i]=ok(p)?p:null;if(seg[i]){const v=D['d,'+i];w[i]=RW_[v]*CELLM;cp[i]=RCAP[v]*weak(p)}}
+    for(let i=0;i<=RN;i++){const q=at('p,'+i),l=q&&q.leg[s];rigid[i]=i===0?ok(G.ab[0]):i===RN?ok(G.ab[1]):!!l&&ok(l[0])&&ok(l[1])&&ok(q.beam);
+      const c=at('k,'+i),p=c&&c.st[s];if(ok(p)){const v=D['k,'+i],t=at('t,'+v),y=cabY(D['t,'+v],i-v),lg=at('p,'+v);if(t&&t.tw[s].slice(0,clamp((y-6)/3|0,0,9)+1).every(ok)&&lg&&lg.leg.some(l=>ok(l[0])&&ok(l[1]))){const dx=(i-v)*CELLM,h=y-6.8;cab[i]={p,v,dx,h,L:Math.hypot(dx,h)}}}}
+    const pts=[];if(TR)for(const v of TR.veh)if(!v.B&&(v.z>0?1:0)===s&&Math.abs(v.x)<RE)pts.push({x:v.x/CELLM+RN/2,P:v.P});
+    for(let a=0;a<RN;a++){if(!seg[a])continue;let b=a;while(b<RN&&seg[b])b++; /* road from node a to node b in one run */
+      const sup=[];for(let i=a;i<=b;i++)if(rigid[i]||cab[i])sup.push(i);
+      const q=[];for(let i=a;i<b;i++)q.push({x:i+.5,P:w[i]});for(const p of pts)if(p.x>=a&&p.x<b)q.push(p);
+      if(!sup.length||sup.length===1&&!rigid[sup[0]]){for(let i=a;i<b;i++)um[i]=3;fails.push({s,t:'lump',a,b,u:3,p:seg[a]});a=b;continue}
+      const f=sup[0],l=sup[sup.length-1];
+      for(const[r,dir]of[[f,-1],[l,1]])for(let j=dir<0?a:b;j!==r;j-=dir){const nn=j-dir;let M=0;for(const e of q)if((e.x-nn)*dir>0)M+=e.P*(e.x-nn)*dir*CELLM;const i=dir<0?j:j-1;um[i]=M/cp[i];want[s][j]=Math.max(want[s][j],Math.min(.9,um[i]*.4));if(um[i]>1&&!fails.some(z=>z.s===s&&z.t==='lump'&&z.root===r))fails.push({s,t:'lump',root:r,a:dir<0?a:i,b:dir<0?i+1:b,u:um[i],p:seg[i]})}
+      for(const e of q){if(e.x<f)R_[f]+=e.P;else if(e.x>=l)R_[l]+=e.P}
+      for(let k=0;k+1<sup.length;k++){const u=sup[k],v=sup[k+1],L=v-u,qq=q.filter(e=>e.x>=u&&e.x<v);let Ru=0;for(const e of qq){const r=e.P*(v-e.x)/L;Ru+=r;R_[u]+=r;R_[v]+=e.P-r}
+        const M=x=>{let m=Ru*(x-u);for(const e of qq)if(e.x<x)m-=e.P*(x-e.x);return m*CELLM};let top=0,ti=u;
+        for(let i=u;i<v;i++){let m=Math.max(M(i),M(i+1),M(i+.5)-w[i]/2);for(const p of pts)if(p.x>=i&&p.x<=i+1)m=Math.max(m,M(p.x));um[i]=m/cp[i];if(um[i]>top){top=um[i];ti=i}}
+        for(let i=u+1;i<v;i++)want[s][i]=Math.min(1.1,top*L*.1)*Math.sin(Math.PI*(i-u)/L);
+        if(top>1)fails.push({s,t:'road',i:ti,u:top,p:seg[ti]})}
+      a=b}
+    for(let i=0;i<RN;i++)if(seg[i])use(seg[i],um[i]);
+    for(let v=1;v<RN;v++){const t=at('t,'+v);if(!t||!t.tw[s].some(ok))continue;let V=D['t,'+v]*3,M=0;const anc=[];
+      for(let i=0;i<=RN;i++){const c=cab[i];if(!c||c.v!==v)continue;if(rigid[i]){anc.push(c);continue}const T_=R_[i]*c.L/c.h/CABCAP/weak(c.p);use(c.p,T_);if(T_>1)fails.push({s,t:'cable',u:T_,p:c.p});V+=R_[i];M+=R_[i]*c.dx}
+      const hp=anc.filter(c=>c.dx*M<0),A=hp.reduce((n,c)=>n+CABCAP*c.h/c.L*Math.abs(c.dx),0),x=A?Math.min(1,Math.abs(M)/A):0;for(const c of anc)use(c.p,hp.includes(c)?x*.99:0);for(const c of hp)V+=x*CABCAP*c.h/c.L;M=Math.abs(M)-x*A;
+      const u=M/TIPCAP/weak(t.tw[s][0]);for(const p of t.tw[s])if(ok(p))use(p,u);if(u>1)fails.push({s,t:'tower',v,u,p:t.tw[s][0]});
+      const lg=at('p,'+v),o=lg&&lg.leg[s].every(ok)?s:1-s;legL[o][v]+=V;
+      if(s===0&&!(lg&&lg.leg.every(l=>l.every(ok)))){const p=[...t.tw[0],...t.tw[1]].find(ok);if(p)fails.push({s,t:'tower',v,u:2,p})} /* a tower on one leg goes over */}
+    for(let i=1;i<RN;i++)if(rigid[i])legL[s][i]+=R_[i]}
+  for(let s=0;s<2;s++)for(let i=1;i<RN;i++){const q=at('p,'+i);if(!q||!q.leg[s].every(ok))continue;const u=legL[s][i]/LEGCAP/Math.min(...q.leg[s].map(weak));for(const p of q.leg[s])use(p,u);if(u>1)fails.push({s,t:'pier',u,p:q.leg[s][1]})}
+  /* the road sags where it works hard */
+  for(let s=0;s<2;s++)for(let i=0;i<=RN;i++){const a=G.sag[s],w=mode==='wreck'?0:want[s][i];a[i]+=(w-a[i])*Math.min(1,dt*5)}
+  for(const[k,ps]of KP){if(k[0]==='d'&&!drops.some(d=>d.ps===ps)){const i=+k.slice(2);ps.forEach(p=>{if(!pieces.has(p))return;const s=p.lp.z>0?1:0,y=p.B===STATIC?-(G.sag[s][i]+G.sag[s][i+1])/2:0;if(Math.abs((p.dy||0)-y)>.004||!y&&p.dy){p.dy=y;draw(p)}})}
+    if(mode!=='wreck')for(const p of ps){const e=p.B===STATIC&&p.ut===G.t?p.u>1?1:p.u>.8?.45:0:0;if((p.ember||0)!==e){p.ember=e;setInfo(p)}}}
+  if(G.scaf){poles();return}
+  for(const f of fails){const p=f.p;if(p.ft!==G.lt){p.ot=0}p.ft=G.t;p.ot=(p.ot||0)+dt*(f.u>1.6?2.5:1);if(rnd()<.2)dust(p.wp.x,p.wp.y,p.wp.z,1,.6,.5);if(p.ot<=p.lim||!ok(p))continue;
+    if(TR&&!TR.fail)trFail(f);
+    if(f.t==='lump'){SFX.groan();const set=new Set;for(let i=f.a;i<f.b;i++)for(const q of at('d,'+i)||[])if(ok(q)&&(q.lp.z>0?1:0)===f.s)set.add(q);for(const q of set)for(const a of[...q.adj])if(!set.has(a)){q.adj.delete(a);a.adj.delete(q)}dirtySet.add(STATIC)}
+    else if(f.t==='cable'){thump(210,.5,.3);burst(3200,500,.4,.3,'bandpass',4);smash(p,0,2,0,2.5)}
+    else if(f.t==='tower'){SFX.groan();const t=at('t,'+f.v);for(const c of t.tw)for(const a of[...c[0].adj])if(a.gk!==c[0].gk){a.adj.delete(c[0]);c[0].adj.delete(a)}dirtySet.add(STATIC)}
+    else{SFX.groan();smash(p,0,-1,0,.6)}}
+  G.lt=G.t}
+/* wooden props under the road while it is being built */
+const poleM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0x9a7448}),90);poleM.frustumCulled=false;poleM.castShadow=true;poleM.visible=false;scene.add(poleM);
+function poles(){let n=0;const o=(x,y,z,a,b,c)=>{if(n<90)poleM.setMatrixAt(n++,_m.makeScale(a,b,c).setPosition(x,y,z))};for(let i=1;i<RN;i++){if(D['p,'+i]||!(D['d,'+i]||D['d,'+(i-1)]))continue;for(const e of[-1,1])o(rx(i),3.1,e*3,.28,6.2,.28);o(rx(i),5.9,0,.3,.3,7);o(rx(i),2.6,0,.16,.16,6)}poleM.count=n;poleM.instanceMatrix.needsUpdate=true}
+
+/* ---------- the river itself: ramps, crane pad, buoys, a boat that needs the middle ---------- */
+const RM=Object.fromEntries(Object.entries({ramp:0x5a5d62,pad:0x8f8a7e,red:0xb8352a,green:0x2f8a4c,hull:0x2c4a66,deck:0xb08a5a,white:0xe6e0d0}).map(([k,c])=>[k,lit(new THREE.MeshLambertMaterial({color:c}))]));let boat=null;
+function buildRiver(){
+  const fx=world.createRigidBody(R.RigidBodyDesc.fixed()),{add}=builder(),mesh=(g,m,x,y,z,to=env)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;to.add(o);return o};
+  G.ab=[-1,1].map(s=>add('col',MAT.concrete,s*RE,3.1,0,1.4,6.2,7.6,CONC,{hp:6,bld:false}));
+  for(const s of[-1,1]){const sh=new THREE.Shape();sh.moveTo(s*(RE+.1),0);sh.lineTo(s*(RE+.1),RTOP);sh.lineTo(s*(RE+24),0);const g=new THREE.ExtrudeGeometry(sh,{depth:8.6,bevelEnabled:false});g.translate(0,0,-4.3);mesh(g,RM.ramp,0,0,0);mesh(new THREE.BoxGeometry(30,.1,8.6),RM.ramp,s*(RE+39),.02,0);
+    const v=[];for(const z of[-4.3,4.3])v.push(s*(RE+.1),0,z,s*(RE+.1),RTOP,z,s*(RE+24),0,z);world.createCollider(R.ColliderDesc.convexHull(new Float32Array(v)).setFriction(.9),fx);
+    for(const z of[-15,15]){mesh(new THREE.CylinderGeometry(.7,.9,1.2,8),s<0?RM.green:RM.red,s*10,.4,z);mesh(new THREE.CylinderGeometry(.16,.3,1.6,6),RM.white,s*10,1.7,z)}}
+  mesh(new THREE.BoxGeometry(8,1.2,8),RM.pad,MASTX,0,MASTZ);
+  boat=new THREE.Group;boat.position.set(7.4,0,-34);env.add(boat);mesh(new THREE.BoxGeometry(3.4,1.3,9),RM.hull,0,.5,0,boat);const bow=mesh(new THREE.CylinderGeometry(1.7,1.7,1.3,3),RM.hull,0,.5,4.9,boat);bow.scale.z=1.4;mesh(new THREE.BoxGeometry(3,.2,8.6),RM.deck,0,1.2,0,boat);mesh(new THREE.BoxGeometry(2.2,1.9,2.8),RM.white,0,2.2,-1.6,boat);mesh(new THREE.CylinderGeometry(.35,.35,1.4,8),RM.red,0,3.7,-2,boat)}
+
+/* ---------- traffic: a car, then a truck, then trucks both ways ---------- */
+function vehicle(type,x,dir,col){const ps=[],truck=type==='truck',v={type,x,x0:x,dir,z:dir*2,P:truck?10:2,len:truck?6.6:4.4,v:0,B:null,ps},w=new Q4().setFromAxisAngle(new V3(1,0,0),Math.PI/2);
+  const a=(mat,px,py,pz,sx,sy,sz,c,o={})=>{const p=mkPiece({kind:'car',mat,s:[sx,sy,sz],col:c,dens:.35,...o});p.lp.set(px,py,pz);if(o.lq)p.lq.copy(o.lq);if(ps[0])link(ps[0],p);ps.push(p)};
+  if(truck){a(MAT.metal,-.2,.85,0,6,.4,1.9,[.2,.21,.23],{dens:.9});a(MAT.metal,2.3,1.95,0,1.6,1.9,2,col);a(MAT.glass,2.75,2.3,0,.8,.7,1.9,[.2,.3,.36],{hp:.5});a(MAT.metal,-.95,2.35,0,4.5,2.6,2.2,[.86,.84,.78]);for(const i of[-2.5,-1.5,2.2])for(const j of[-1,1])a(MAT.rubber,i,.5,j*.95,1,.34,1,[.1,.1,.11],{shape:'cyl',lq:w})}
+  else{a(MAT.metal,0,.72,0,4.2,.66,1.8,col,{fuel:7});a(MAT.glass,-.2,1.3,0,2.3,.52,1.6,[.2,.3,.36],{hp:.5});a(MAT.metal,-.2,1.62,0,2,.12,1.55,col);for(const i of[-1,1])for(const j of[-1,1])a(MAT.rubber,i*1.3,.36,j*.85,.7,.28,.7,[.1,.1,.11],{shape:'cyl',lq:w})}
+  poseV(v);return v}
+function roadY(x,z){const a=Math.abs(x);if(a>=RE+24)return.08;if(a>RE)return RTOP*(RE+24-a)/24;const u=clamp(x/CELLM+RN/2,0,RN-.001),i=u|0,g=G.sag?G.sag[z>0?1:0]:null;return RTOP-(g?g[i]*(1-u+i)+g[i+1]*(u-i):0)}
+function poseV(v){const w=v.len*.36,a=roadY(v.x+w,v.z),b=roadY(v.x-w,v.z);v.pos=v.pos||new V3;v.q=v.q||new Q4;v.pos.set(v.x,(a+b)/2,v.z);v.q.setFromAxisAngle(new V3(0,0,1),Math.atan2(a-b,2*w));if(v.dir<0)v.q.multiply(new Q4().setFromAxisAngle(Y1,Math.PI));
+  for(const p of v.ps){p.wp.copy(p.lp).applyQuaternion(v.q).add(v.pos);p.wq.copy(v.q).multiply(p.lq);draw(p)}}
+const segOK=(x,z)=>{if(Math.abs(x)>=RE)return true;const q=KP.get('d,'+Math.floor(x/CELLM+RN/2));return!!q&&ok(q.sl[z>0?1:0])};
+function dropV(v){const B=mkBody(dynBody(v.pos,v.q));v.B=B;B.pos.copy(v.pos);B.q.copy(v.q);for(const p of v.ps)attach(p,B);B.b.setLinvel({x:v.v*v.dir,y:-.5,z:0},true);B.pv.set(v.v*v.dir,-.5,0)}
+const PARKX=[76,68.5,61,54];
+function startTraffic(){const cols=[[.72,.2,.16],[.25,.45,.62],[.9,.68,.16],[.3,.5,.32],[.55,.3,.5]],C=i=>cols[i%5];TR={veh:[],stage:-1,t:0,fail:null,done:false,over:0};
+  TR.w=[[vehicle('car',-54,1,C(0))],[vehicle('truck',-61,1,C(1))],[vehicle('truck',-68.5,1,C(2)),vehicle('truck',-76,1,C(3)),...PARKX.slice().reverse().map((x,i)=>vehicle('truck',x,-1,C(i+1)))]];TR.veh=TR.w.flat();
+  const n={'1':0,'-1':0};for(const v of TR.veh)v.to=v.dir*PARKX[n[v.dir]++]}
+const TIPS={road:['THE ROAD SNAPPED','That span is too long for it. Put in a pier, a cable or a steel truss.'],lump:['THE ROAD HAD NOTHING UNDER IT','Every stretch needs something at both ends: a bank, a pier or a cable.'],cable:['A CABLE SNAPPED','Use more cables or a taller tower. Flat cables pull the hardest.'],tower:['A TOWER TIPPED OVER','One side pulled too hard. Run cables down the other side too.'],pier:['A PIER GAVE OUT','It held up too much. Share the weight with another one.']};
+function trFail(f){TR.fail=f.t;TR.over=G.t;say(...TIPS[f.t]);rated(Math.max(0,TR.stage))}
+function rated(n){if(n>rating){rating=n;save()}}
+function trafficTick(dt){
+  if(boat&&boat.position.z<60)boat.position.z+=dt*3.2;
+  if(!TR)return;TR.t+=dt;
+  const NAME=['CAR','TRUCK','CONVOY'];
+  if(!TR.fail&&!TR.done){const cur=TR.stage<0?[]:TR.w[TR.stage];if(cur.every(v=>v.home)&&TR.t>1.6){if(TR.stage>=0)rated(TR.stage+1);TR.stage++;TR.t=0;if(TR.stage>2){TR.done=true;say('YOUR BRIDGE HOLDS!',`A whole convoy crossed it, for ${money(cost())}. Can you do it cheaper? Or go wreck it.`);SFX.beep();ui()}else{say(['HERE COMES A CAR','NOW A TRUCK','NOW THE WHOLE CONVOY'][TR.stage]);for(const v of TR.w[TR.stage])v.go=true}}}
+  for(const v of TR.veh){if(v.B||!v.go||v.home)continue;
+    if(!segOK(v.x,v.z)){dropV(v);if(!TR.fail)trFail({t:'road'});continue}
+    let d=(v.to-v.x)*v.dir;for(let a=1;a<15;a+=1)if(!segOK(v.x+v.dir*(a+v.len/2),v.z)){d=Math.min(d,a-1.5);break}
+    for(const o of TR.veh)if(o!==v&&o.dir===v.dir&&!o.B){const g=(o.x-v.x)*v.dir;if(g>0)d=Math.min(d,g-6.9)} /* keep a gap */
+    const top=v.type==='car'?14:10,want=Math.min(top,Math.sqrt(Math.max(0,d)*10));v.v+=clamp(want-v.v,-14*dt,6*dt);v.x+=v.v*v.dir*dt;if((v.to-v.x)*v.dir<.15){v.x=v.to;v.v=0;v.home=true}poseV(v)}}
+function goTest(){if(!river())return;const n=roadN();if(n<RN)return say('The road does not reach across yet',`${RN-n} gap${RN-n>1?'s':''} left to fill`);save();mode='test';newWorld();ui();say('SCAFFOLDING OFF','Your bridge is on its own now')}
+function buildHudR(){const n=roadN(),m=Math.round(G.mu*100),any=Object.keys(D).length,tw=Object.keys(D).some(k=>k[0]==='t'),kb=Object.keys(D).some(k=>k[0]==='k');
+  $('pct').textContent=money(cost());$('stat').textContent=`road ${Math.round(n*13.12)} of ${Math.round(RN*13.12)} ft  load ${m}%${rating?'  holds a '+['','car','truck','convoy'][rating]:''}`;
+  $('hint').textContent=!any?'Stand piers in the river, but leave the middle open for boats.':!n?'Now drag Road across, bank to bank. Scaffolding holds it while you work.':tw&&!kb?'Pick Cable and drag along the road, on both sides of the tower.':m>100?'Glowing parts cannot even hold themselves. Add piers, cables or steel truss.':n<RN?'Drag Road across, bank to bank.':rating>2?'It holds a convoy. Make it cheaper, or wreck it.':'Looks ready. Press Test it.'}
+function testHud(){const m=Math.round(G.mu*100);$('pct').textContent=TR.fail?'IT CAME DOWN':TR.done?'IT HOLDS!':['GET READY','CAR','TRUCK','CONVOY'][TR.stage+1];$('stat').textContent=`hardest part ${Math.min(999,m)}%  ${money(cost())}`;$('hint').textContent=TR.fail?'Back to building puts it all back up.':TR.done?'':m>80?'Glowing parts are close to their limit.':''}
+const CATS={apt:[['c','Column'],['s','Floor'],['w','Wall'],['r','Roof'],['x','Remove']],river:[['p','Pier'],['d','Road'],['t','Tower'],['k','Cable'],['x','Remove']]};
+function catBar(){const o=$('cat');if(o.dataset.k===kind)return;o.dataset.k=kind;o.textContent='';CATS[kind].forEach(([c,n],i)=>{const b=document.createElement('button'),s=document.createElement('small');b.dataset.c=c;b.textContent=n;s.textContent=i+1;b.appendChild(s);b.onclick=()=>setCat(c);o.appendChild(b)})}
+$('bMir').onclick=mirror;$('bTest').onclick=goTest;
+
 /* ---------- dummies ---------- */
 /* part: [size, joint on parent (index, local anchor), own anchor] */
 const DP=[[.4,.64,.25],[.25,.3,.26],[.13,.36,.14],[.13,.36,.14],[.11,.36,.12],[.11,.36,.12],[.17,.48,.18],[.17,.48,.18],[.14,.5,.15],[.14,.5,.15]];
 const DJ=[[1,0,[0,.32,0],[0,-.17,0]],[2,0,[.28,.26,0],[0,.18,0]],[3,0,[-.28,.26,0],[0,.18,0]],[4,2,[0,-.18,0],[0,.18,0]],[5,3,[0,-.18,0],[0,.18,0]],[6,0,[.11,-.32,0],[0,.24,0]],[7,0,[-.11,-.32,0],[0,.24,0]],[8,6,[0,-.24,0],[0,.25,0]],[9,7,[0,-.24,0],[0,.25,0]]];
 /* somewhere dry and outside the building */
-function spot(D,near){const S0=SC[G.kind];if(D.plat)return[rnd(...D.plat.x),rnd(...D.plat.z)];if(G.kind==='bridge')return[(D.x<0?-1:1)*rnd(29,41),rnd(8,22)];
+function spot(D,near){const S0=SC[G.kind];if(D.plat)return[rnd(...D.plat.x),rnd(...D.plat.z)];if(river())return[(D.x<0?-1:1)*rnd(29,41),rnd(8,22)];
   for(let i=0;i<60;i++){const x=rnd(-G.hx-12,G.hx+12),z=rnd(-G.hz-8,G.kind==='opera'?15:26);if(!inR(S0.water.map(w=>[w[0]-1,w[1]+1,w[2]-1,w[3]+1]),x,z)&&(Math.abs(x)>G.hx+3.2||Math.abs(z)>G.hz+3.2))return[x,z]}return[-G.hx-4,0]}
 function walker(){const p=spot({x:rnd(-1,1)});return dummy(p[0],p[1])}
 function standsOn(D){if(D.on&&D.on.B===STATIC&&pieces.has(D.on)&&Math.abs(D.x-D.on.lp.x)<=D.on.s[0]/2&&Math.abs(D.z-D.on.lp.z)<=D.on.s[2]/2)return true;D.on=G.decks.find(p=>p.B===STATIC&&pieces.has(p)&&Math.abs(D.x-p.lp.x)<=p.s[0]/2+.05&&Math.abs(D.z-p.lp.z)<=p.s[2]/2+.05);return!!D.on}
@@ -614,7 +771,7 @@ function dummyTick(dt){
     D.scare=Math.max(0,D.scare-dt);let dx=D.tx-D.x,dz=D.tz-D.z,L=Math.hypot(dx,dz);
     if(L<.6){D.wait-=dt*(D.scare?9:1);if(D.wait<0){D.wait=rnd(1,5);if(G.kind!=='apt')[D.tx,D.tz]=spot(D);else{const a=rnd(6.283),r=D.scare?rnd(18,27):rnd(11,20);D.tx=Math.cos(a)*r;D.tz=clamp(Math.sin(a)*r,-12,26);if(Math.abs(D.tx)<G.hx+3.2&&Math.abs(D.tz)<G.hz+3.2)D.tz=(D.tz<0?-1:1)*(G.hz+3.4)}}}
     const want=L<.6?0:D.fire?6:D.scare?5:1.5;D.v+=(want-D.v)*Math.min(1,dt*5);
-    if(L>.6){const w=D.plat||G.kind==='bridge'?[D.tx,D.tz]:wayTo(D);dx=w[0]-D.x;dz=w[1]-D.z;
+    if(L>.6){const w=D.plat||river()?[D.tx,D.tz]:wayTo(D);dx=w[0]-D.x;dz=w[1]-D.z;
       const ty=Math.atan2(dx,dz);let a=ty-D.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));D.yaw+=a*Math.min(1,dt*7);D.x+=Math.sin(D.yaw)*D.v*dt;D.z+=Math.cos(D.yaw)*D.v*dt}
     pose(D,dt);_w.set(D.x,D.y+1.1,D.z);
     for(const p of fast)if(closest(p,_w)<.7){const v=p.B===ball?ball.b.linvel():p.B?p.B.pv:_w;ragdoll(D,v.x*.8,v.y*.3+1.5,v.z*.8);D.scare=0;break}
@@ -631,10 +788,10 @@ function buildCrane(){crane.clear();jib.clear();const y=new THREE.MeshLambertMat
   bx(jib,0,-.6,-9.5,2,2.2,2.6,g);bx(jib,1.4,-.7,1.2,1.3,1.7,1.7,g);bx(jib,0,2.2,0,.3,4.4,.3,y);crane.position.set(MASTX,0,MASTZ)}
 const keys={},stick={x:0,y:0},pad={};let liftBtn=0,dragging=false;
 const SWAY={w:1.7,z:.5,max:30};
-function craneTick(dt){const off=mode==='build';
+function craneTick(dt){const off=mode!=='wreck';
   let ix=off?0:stick.x+(pad.x||0)+(keys.KeyD?1:0)-(keys.KeyA?1:0),iy=off?0:stick.y+(pad.y||0)+(keys.KeyW?1:0)-(keys.KeyS?1:0);const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
   if(l>.08){const c=Math.cos(view.yaw),s=Math.sin(view.yaw);T.tx=T.x+(ix*c-iy*s)*5;T.tz=T.z+(-ix*s-iy*c)*5}else if(!dragging&&T.keyed){T.tx=T.x;T.tz=T.z}T.keyed=l>.08;
-  T.th=off?clamp((topLevel()+1)*3+5,9,T.y-4):clamp(T.th+((keys.KeyR?1:0)-(keys.KeyF?1:0)+liftBtn+(pad.lift||0))*dt*8,1.3,T.y-5);T.h+=clamp(T.th-T.h,-8*dt,8*dt);
+  T.th=off&&river()?30:off?clamp((topLevel()+1)*3+5,9,T.y-4):clamp(T.th+((keys.KeyR?1:0)-(keys.KeyF?1:0)+liftBtn+(pad.lift||0))*dt*8,1.3,T.y-5);T.h+=clamp(T.th-T.h,-8*dt,8*dt);
   let dx=T.tx-MASTX,dz=T.tz-MASTZ;const r=Math.hypot(dx,dz)||1,k=clamp(r,5,39)/r;T.tx=MASTX+dx*k;T.tz=MASTZ+dz*k;
   const wx=clamp((T.tx-T.x)*3.2,-15,15),wz=clamp((T.tz-T.z)*3.2,-15,15),a=34*dt;T.vx+=clamp(wx-T.vx,-a,a);T.vz+=clamp(wz-T.vz,-a,a);T.x+=T.vx*dt;T.z+=T.vz*dt;
   /* cable: only pulls */
@@ -659,21 +816,24 @@ function newWorld(){KP.clear();drops.length=0;for(const b of G?G.bombs:[])scene.
   for(const p of PA)p.t=p.l=0;decM.instanceMatrix.array.fill(0);decM.instanceMatrix.needsUpdate=true;
   world=new R.World({x:0,y:-GRAV,z:0});events=new R.EventQueue(true);bodies=new Set;pieces=new Set;byCol=new Map;dirtySet=new Set;
   setGround(kind);[MASTX,MASTZ]=SC[kind].mast;
-  G={t:0,smol:[],fl:[],wind:[rnd(.8,1.8)*(rnd()<.5?-1:1),rnd(-1.1,.2)],floors,kind,hop:1,nst:MAXF,hx:NX*2,hz:NZ*2,mu:0,ng:1,total:1,down:0,dummies:[],gf:[],bombs:[],charges:[],nburn:0,hits:0,shots:0,cap:[],fail:[],stress:true,over:0,won:false};
+  G={t:0,smol:[],fl:[],river:river(),scaf:river()&&mode==='build',wind:[rnd(.8,1.8)*(rnd()<.5?-1:1),rnd(-1.1,.2)],floors,kind,hop:1,nst:MAXF,hx:NX*2,hz:NZ*2,mu:0,ng:1,total:1,down:0,dummies:[],gf:[],bombs:[],charges:[],nburn:0,hits:0,shots:0,cap:[],fail:[],stress:true,over:0,won:false};
   STATIC=mkBody(world.createRigidBody(R.RigidBodyDesc.fixed()),{keep:true});
   {const gb=world.createRigidBody(R.RigidBodyDesc.fixed()),box=(a,b,c,d,y)=>world.createCollider(R.ColliderDesc.cuboid((b-a)/2,2,(d-c)/2).setTranslation((a+b)/2,y-2,(c+d)/2).setFriction(.95),gb);
-    box(-90,90,-90,90,0)}
+    if(river()){box(-90,-25.5,-90,90,0);box(25.5,90,-90,90,0);box(-90,90,-90,90,-3.4)}else box(-90,90,-90,90,0)}
+  TR=null;boat=null;poleM.visible=G.scaf;if(river())buildRiver();
   floors=topLevel();for(const k of order(Object.keys(D)))putKey(k,D[k]);hookX=hookZ=null;
   if(mode==='build')G.cap.length=0,G.cap.push(...new Array(MAXF).fill(CAP));else fitOut();
-  T.y=mode==='build'?MAXF*SH+15:Math.max(3,floors)*SH+15;[T.x,T.z]=[T.tx,T.tz]=SC.apt.start;G.cy=camY();
-  if(!viewK){viewK=kind;view.h=SC.apt.h*(innerWidth<innerHeight?1.4:1)}
-  T.vx=T.vz=0;T.h=T.th=mode==='build'?clamp((floors+1)*3+5,9,T.y-4):8;ballMesh.visible=mode!=='build';hook.visible=mode==='build';buildCrane();
+  T.y=river()?42:mode==='build'?MAXF*SH+15:Math.max(3,floors)*SH+15;[T.x,T.z]=[T.tx,T.tz]=SC[kind].start;G.cy=camY();
+  if(viewK!==kind){viewK=kind;view.x=view.z=0;view.yaw=view.tyaw=river()&&innerWidth<innerHeight?1.15:.62;view.h=SC[kind].h*(river()&&innerHeight<480?1.12:1)*(innerWidth<innerHeight?1.4:1)}
+  T.vx=T.vz=0;T.h=T.th=river()?mode==='wreck'?12:30:mode==='build'?clamp((floors+1)*3+5,9,T.y-4):8;ballMesh.visible=mode==='wreck';hook.visible=mode!=='wreck';buildCrane();
   const bb=world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(T.x,T.h,T.z).setCcdEnabled(true).setCanSleep(false).setAngularDamping(1));ball=mkBody(bb,{keep:true});ball.pos.set(T.x,T.h,T.z);
-  world.createCollider(R.ColliderDesc.ball(1.13).setDensity(5).setFriction(.4).setRestitution(.1).setCollisionGroups(mode==='build'?0:0xffffffff),bb);
+  world.createCollider(R.ColliderDesc.ball(1.13).setDensity(5).setFriction(.4).setRestitution(.1).setCollisionGroups(mode!=='wreck'?0:0xffffffff),bb);
   if(kind==='apt'){car(-4,18,0,[.72,.2,.16]);car(8,23,Math.PI,[.25,.45,.62])}
   const spots=[];for(let i=0;i<400&&spots.length<(LOW?24:40);i++){const x=rnd(-44,44),z=rnd(-44,40);if(!SC[kind].tree(x,z)||SC[kind].road&&(z>11&&z<30||z>30&&Math.abs(x)<34)||Math.hypot(x-MASTX,z-MASTZ)<6)continue;if(spots.some(s=>Math.hypot(s[0]-x,s[1]-z)<5))continue;spots.push([x,z]);tree(x,z,rnd(.95,1.5),rnd()<.1)}
   if(kind==='apt')for(let i=0;i<8;i++){const a=rnd(6.283),r=rnd(12.5,17);dummy(Math.cos(a)*r,clamp(Math.sin(a)*r,-9,14)*1+(Math.abs(Math.cos(a)*r)<11?Math.sign(Math.sin(a))*0:0))}
   if(kind==='apt')for(const D of G.dummies)if(Math.abs(D.x)<14.5&&Math.abs(D.z)<10.5){D.z=12;D.tz=12;pose(D,0)}
+  if(river()){for(const s of[-1,1])for(let i=0;i<(LOW?2:4);i++)dummy(s*rnd(29,40),rnd(8,21));if(mode==='test')startTraffic();
+    if(mode==='wreck'&&roadN()===RN){G.decks=[...KP].filter(q=>q[0][0]==='d').flatMap(q=>q[1].sl);const plat={y:RTOP+.01,x:[-RE,RE],z:[-3.2,3.2]};for(let i=0;i<5;i++)dummy(-22+i*11,rnd()<.5?-3:3,null,plat);for(const[x,z,c]of[[-18,2,[.25,.45,.62]],[-3,-2,[.9,.72,.2]],[14,2,[.72,.2,.16]]])car(x,z,z<0?Math.PI:0,c,RTOP+.03)}}
   resolve();stressTick(0);if(mode==='wreck')settleCap();$('det').hidden=true;showLevel();gizmo();hud()}
 function shatter(B,at,sev){ /* a big lump landed: cut bonds near the hit and along floor lines */
   const r=2.2+sev*.9;for(const p of B.ps){if(p.wp.distanceTo(at)<r&&rnd()<.6){for(const a of [...p.adj]){a.adj.delete(p);p.adj.delete(a)}}else for(const a of [...p.adj])if(rnd()<.05*sev){a.adj.delete(p);p.adj.delete(a)}}dirtySet.add(B);
@@ -698,7 +858,7 @@ function step(dt){ /* one physics tick */
   /* bombs on the way down */
   for(let i=G.bombs.length;i--;){const b=G.bombs[i];b.v+=GRAV*1.6*dt;b.p.y-=b.v*dt;b.m.position.copy(b.p);if(b.p.y<=b.at.y){G.bombs.splice(i,1);scene.remove(b.m);if(b.fire){fireBomb(b.at)}else explode(b.at,6.2,5.2)}}
   G.st=(G.st||0)+dt;if(G.st>.1){stressTick(G.st);stayTick(G.st);G.st=0;if(dirtySet.size)resolve();cull()}
-  fireTick(dt);dummyTick(dt);partTick(dt);if(mode==='build')buildTick(dt)}
+  fireTick(dt);dummyTick(dt);partTick(dt);if(mode==='build')buildTick(dt);else if(mode==='test')trafficTick(dt)}
 function fireBomb(at){explode(at,4.2,1.5,true);SFX.whoosh();for(let i=0;i<14;i++){const a=rnd(6.283),r=rnd(0,4);if(at.y<2.5&&!inR(SC[G.kind].water,at.x,at.z))G.gf.push({x:at.x+Math.cos(a)*r,z:at.z+Math.sin(a)*r,t:rnd(5,12)})}}
 function inView(B){const p=B.ps.values().next().value;return p.wp.y+Math.max(...p.s)*.5>-.2}
 function cull(){let n=0;const old=[];for(const B of bodies){if(B===STATIC||B===ball||B.dum)continue;n++;if(B.pos.y<-6||B.ps.size===1&&B.wet&&B.age>3&&!inView(B)){for(const p of [...B.ps])kill(p);continue}if(B.ps.size===1&&B.age>2){const p=B.ps.values().next().value;if(p.kind==='chunk')old.push([p,(B.awake?0:8)+B.age*.4-p.mass*4])}}
@@ -724,15 +884,16 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{if(!playing)return;audio();if(!('ontouchstart' in window)||e.pointerType==='mouse')usedMouse=true;canvas.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,t:performance.now(),sx:e.clientX,sy:e.clientY});moved=0;
   if(ptr.size===2){dragging=false;if(stroke){endStroke();stroke=null}ghost.visible=false;const[a,b]=[...ptr.values()];two={d:Math.hypot(a.x-b.x,a.y-b.y),a:Math.atan2(b.y-a.y,b.x-a.x),h:view.h,yaw:view.tyaw,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,p:view.pitch}}
   else if(mode==='build'){if(e.button===0&&ptr.size===1){stroke={touch:e.pointerType!=='mouse'};if(!stroke.touch)startStroke(e.clientX,e.clientY)}}
+  else if(mode==='test'){}
   else if(e.button===0&&tool==='ball'&&ptr.size===1){dragging=true;aimCrane(e.clientX,e.clientY)}
   else if(e.button===0&&e.pointerType==='mouse')useAt(e.clientX,e.clientY)});
 canvas.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p){if(mode==='build'&&playing&&e.pointerType==='mouse')hover(e.clientX,e.clientY);return}const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
   if(ptr.size===2&&two){const[a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);view.h=clamp(two.h*two.d/Math.max(20,d),14,80);let r=Math.atan2(b.y-a.y,b.x-a.x)-two.a;r=Math.atan2(Math.sin(r),Math.cos(r));view.tyaw=two.yaw+r;view.pitch=clamp(two.p+((a.y+b.y)/2-two.my)*.004,.3,1.25)}
   else if(p.b===2){view.tyaw-=dx*.006;view.yaw=view.tyaw;view.pitch=clamp(view.pitch+dy*.005,.3,1.25)}
-  else if(p.b===1){const u=view.h/innerHeight,c=Math.cos(view.yaw),s=Math.sin(view.yaw);view.x=clamp(view.x-(dx*c+dy*s)*u,-25,25);view.z=clamp(view.z+(dx*s-dy*c)*u,-25,25)}
+  else if(p.b===1||mode==='test'){const u=view.h/innerHeight,c=Math.cos(view.yaw),s=Math.sin(view.yaw);view.x=clamp(view.x-(dx*c+dy*s)*u,-25,25);view.z=clamp(view.z+(dx*s-dy*c)*u,-25,25)}
   else if(stroke){if(!stroke.on&&Math.hypot(p.x-p.sx,p.y-p.sy)>11)startStroke(p.sx,p.sy);if(stroke&&stroke.on)paintTo(e.clientX,e.clientY)}
   else if(dragging)aimCrane(e.clientX,e.clientY)});
-const up=e=>{const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointerId);if(stroke&&!two){if(!stroke.on&&e.type==='pointerup')startStroke(p.x,p.y);endStroke();stroke=null;if(e.pointerType!=='mouse')ghost.visible=false;return}if(two){if(!ptr.size)two=null}else if(e.type==='pointerup'&&e.pointerType!=='mouse'&&tool!=='ball'&&Math.hypot(p.x-p.sx,p.y-p.sy)<14)useAt(p.x,p.y);dragging=false};
+const up=e=>{const p=ptr.get(e.pointerId);if(!p)return;ptr.delete(e.pointerId);if(stroke&&!two){if(!stroke.on&&e.type==='pointerup')startStroke(p.x,p.y);endStroke();stroke=null;if(e.pointerType!=='mouse')ghost.visible=false;return}if(two){if(!ptr.size)two=null}else if(e.type==='pointerup'&&mode==='wreck'&&e.pointerType!=='mouse'&&tool!=='ball'&&Math.hypot(p.x-p.sx,p.y-p.sy)<14)useAt(p.x,p.y);dragging=false};
 canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
 canvas.addEventListener('wheel',e=>{e.preventDefault();view.h=clamp(view.h*Math.exp(e.deltaY*.001),14,80)},{passive:false});
 function setTool(t){tool=t;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));$('stick').hidden=$('lift').hidden=!(TOUCH&&t==='ball'&&playing&&mode==='wreck')}
@@ -740,9 +901,9 @@ document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.da
 const tog=()=>{slow=!slow;$('bSlow').classList.toggle('on',slow)};
 $('bSlow').onclick=tog;$('det').onclick=detonate;$('bRL').onclick=()=>view.tyaw+=Math.PI/4;$('bRR').onclick=()=>view.tyaw-=Math.PI/4;
 $('bPix').onclick=()=>{pixI=(pixI+1)%3;resize();try{localStorage.setItem('bnb-pix',pixI)}catch(e){}};$('bSnd').onclick=()=>{sndOn=!sndOn;$('bSnd').classList.toggle('on',sndOn)};
-$('bDum').onclick=()=>{if(G.dummies.length>(LOW?16:30))return say('The yard is full of dummies');for(let i=0;i<5;i++){if(G.kind!=='apt'){walker();continue}const s=rnd()<.5?-1:1;dummy(s*rnd(36,42),rnd(15,16),[rnd(-14,14),rnd(10,14)])}say(G.kind==='apt'?'Five more walking in from the street':'Five more dummies')};
+$('bDum').onclick=()=>{if(G.dummies.length>(LOW?16:30))return say('The yard is full of dummies');for(let i=0;i<5;i++){if(G.kind!=='apt'){const s=rnd()<.5?-1:1;dummy(s*rnd(29,40),rnd(9,21));continue}const s=rnd()<.5?-1:1;dummy(s*rnd(36,42),rnd(15,16),[rnd(-14,14),rnd(10,14)])}say(G.kind==='apt'?'Five more walking in from the street':'Five more dummies')};
 $('bNew').onclick=()=>{$('card').hidden=false;playing=false;menu();ui()};
-addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=true;if(!playing)return;if(e.code==='KeyB'){mode==='build'?goWreck():goBuild();return}if(e.code==='KeyQ')view.tyaw+=Math.PI/4;if(e.code==='KeyE')view.tyaw-=Math.PI/4;if(mode==='build'){buildKey(e);return}const t={Digit1:'ball',Digit2:'bomb',Digit3:'fire',Digit4:'charge'}[e.code];if(t)setTool(t);if(e.code==='KeyT')tog();if((e.code==='Enter'||e.code==='Space')&&G.charges.length){e.preventDefault();detonate()}});
+addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=true;if(!playing)return;if(e.code==='KeyB'){mode==='build'?goWreck():goBuild();return}if(e.code==='KeyQ')view.tyaw+=Math.PI/4;if(e.code==='KeyE')view.tyaw-=Math.PI/4;if(mode==='build'){buildKey(e);return}if(mode==='test'){if(e.code==='KeyT')tog();return}const t={Digit1:'ball',Digit2:'bomb',Digit3:'fire',Digit4:'charge'}[e.code];if(t)setTool(t);if(e.code==='KeyT')tog();if((e.code==='Enter'||e.code==='Space')&&G.charges.length){e.preventDefault();detonate()}});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;liftBtn=0});
 for(const [id,v] of[['bUp',1],['bDn',-1]]){const b=$(id);b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);liftBtn=v});b.addEventListener('pointerup',()=>liftBtn=0);b.addEventListener('pointercancel',()=>liftBtn=0)}
 {const s=$('stick'),kn=$('knob'),mv=e=>{const r=s.getBoundingClientRect(),h=r.width/2;let x=(e.clientX-r.left-h)/(h*.75),y=(e.clientY-r.top-h)/(h*.75);const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}stick.x=x;stick.y=-y;kn.style.transform=`translate(${x*36}px,${y*36}px)`},end=()=>{stick.x=stick.y=0;kn.style.transform=''};
@@ -753,16 +914,17 @@ function padTick(dt){const g=navigator.getGamepads&&[...navigator.getGamepads()]
   if(playing&&hit(9)){mode==='build'?goWreck():goBuild();pb=g.buttons.map(q=>q.pressed);return}
   if(mode==='build'&&playing){if(x||y||b(0))cur.hidden=false;cp.x=clamp(cp.x+x*520*dt,0,innerWidth);cp.y=clamp(cp.y+y*520*dt,0,innerHeight);cur.style.left=cp.x+'px';cur.style.top=cp.y+'px';view.tyaw-=dz(g.axes[2]||0)*2*dt;view.pitch=clamp(view.pitch+dz(g.axes[3]||0)*dt,.3,1.25);
     if(hit(0)){audio();stroke={pad:1};startStroke(cp.x,cp.y)}else if(b(0)&&stroke&&stroke.on)paintTo(cp.x,cp.y);else if(!b(0)&&stroke&&stroke.pad){endStroke();stroke=null}else if((x||y)&&!cur.hidden)hover(cp.x,cp.y);
-    const L=Object.keys(OPT),i=L.indexOf(cat);if(hit(5))setCat(L[(i+1)%5]);if(hit(4))setCat(L[(i+4)%5]);if(hit(12))setLevel(level+1);if(hit(13))setLevel(level-1);if(hit(15))nextOpt(1);if(hit(14))nextOpt(-1);if(hit(2))undo();if(hit(3))copyUp();pb=g.buttons.map(q=>q.pressed);return}
+    if(hit(8))return goTest(),pb=g.buttons.map(q=>q.pressed),0;const L=CATS[kind].map(c=>c[0]),i=L.indexOf(cat);if(hit(5))setCat(L[(i+1)%5]);if(hit(4))setCat(L[(i+4)%5]);if(!river()){if(hit(12))setLevel(level+1);if(hit(13))setLevel(level-1)}if(hit(15))nextOpt(1);if(hit(14))nextOpt(-1);if(hit(2))undo();if(hit(3))river()?mirror():copyUp();pb=g.buttons.map(q=>q.pressed);return}
+  if(mode==='test'&&playing){view.tyaw-=dz(g.axes[2]||0)*2*dt;view.pitch=clamp(view.pitch+dz(g.axes[3]||0)*dt,.3,1.25);if(hit(3))tog();pb=g.buttons.map(q=>q.pressed);return}
   if(tool==='ball'){pad.x=x;pad.y=-y;cur.hidden=true}else{pad.x=pad.y=0;if(x||y)cur.hidden=false;cp.x=clamp(cp.x+x*620*dt,0,innerWidth);cp.y=clamp(cp.y+y*620*dt,0,innerHeight);cur.style.left=cp.x+'px';cur.style.top=cp.y+'px'}
   pad.lift=(b(7)?1:0)-(b(6)?1:0);view.tyaw-=dz(g.axes[2]||0)*2*dt;view.pitch=clamp(view.pitch+dz(g.axes[3]||0)*dt,.3,1.25);
   if(playing){const L=['ball','bomb','fire','charge'],i=L.indexOf(tool);if(hit(5))setTool(L[(i+1)%4]);if(hit(4))setTool(L[(i+3)%4]);if(hit(0)&&tool!=='ball'){audio();useAt(cp.x,cp.y)}if(hit(2)&&G.charges.length)detonate();if(hit(3))tog()}else if(hit(0)&&!$('go').disabled)$('go').click();pb=g.buttons.map(q=>q.pressed)}
 
 let msgT;function say(t,s=''){const m=$('msg');m.textContent=t;if(s){const e=document.createElement('small');e.textContent=s;m.appendChild(e)}m.style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>m.style.opacity=0,s?6000:2200)}
-function hud(){if(mode==='build')return buildHud();$('hint').textContent='';
+function hud(){if(mode==='build')return buildHud();if(mode==='test')return testHud();$('hint').textContent='';
   const d=Math.min(100,Math.round(G.down/G.total*100));$('pct').textContent=d+'% DOWN';const m=G.t/60|0,s=(G.t%60)|0;$('stat').textContent=`${m}:${s<10?'0':''}${s}  explosives ${G.shots}  dummies hit ${G.hits}`;
   if(d>=75&&!G.won){G.won=true;const ft=t=>`${t/60|0}:${String(t%60|0).padStart(2,'0')}`;say('YOU BUILT IT, YOU BROKE IT',`${G.shots} explosives, ${ft(G.t)}. Tap Back to building and it is standing again.`)}}
-function ui(){const b=playing&&mode==='build',w=playing&&mode==='wreck';for(const i of['hud','side'])$(i).hidden=!playing;for(const i of['bt','lev','wreck','bUndo'])$(i).hidden=!b;for(const i of['tools','bSlow','bDum','bBack'])$(i).hidden=!w;setTool(tool);$('det').hidden=!w||!G.charges.length;ghost.visible=false;grid.visible=b;cur.hidden=true;hud()}
+function ui(){const b=playing&&mode==='build',w=playing&&mode==='wreck';for(const i of['hud','side'])$(i).hidden=!playing;const t=playing&&mode==='test',rv=river();for(const i of['bt','lev','bUndo'])$(i).hidden=!b;$('wreck').hidden=!(b||t&&TR&&TR.done);for(const i of['tools','bDum'])$(i).hidden=!w;for(const i of['bSlow','bBack'])$(i).hidden=!w&&!t;for(const i of['bCopy','bLU','bLD'])$(i).hidden=rv;for(const i of['bMir','bTest'])$(i).hidden=!rv;setTool(tool);$('det').hidden=!w||!G.charges.length;ghost.visible=false;grid.visible=b&&!rv;cur.hidden=true;hud()}
 
 /* ---------- frame ---------- */
 const right=new V3,upv=new V3,fw=new V3;
@@ -783,7 +945,7 @@ function frame(now){requestAnimationFrame(frame);if(api.manual)return;const dt=M
 document.querySelectorAll('#kinds button').forEach(b=>b.onclick=()=>pickStart(b.dataset.k));
 $('go').onclick=()=>{audio();if(AC&&AC.state==='suspended')AC.resume();begin()};
 const api=window.__build={manual:false,V3,get G(){return G},get pieces(){return pieces},get bodies(){return bodies},get STATIC(){return STATIC},get ball(){return ball},T,view,explode,drop,fireBomb,stickCharge,detonate,setTool,render,smash,resolve,
-  start(k){pickStart(k||'start');begin()},get D(){return D},get KP(){return KP},get mode(){return mode},get level(){return level},CAP,setLevel,copyUp,goWreck,goBuild,undo,put(k,v){return tryPut(k,v)},applyDesign,setCat,setOpt,screen(x,y,z){const v=new V3(x,y,z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},sim(s,fn){const n=Math.round(s*60);for(let i=0;i<n;i++){if(fn)fn(i/60);step(1/60);runQ()}hud()},
+  start(k){pickStart(k||'start');begin()},get D(){return D},get KP(){return KP},get mode(){return mode},get level(){return level},CAP,setLevel,copyUp,goWreck,goBuild,goTest,mirror,get TR(){return TR},get rating(){return rating},undo,put(k,v){return tryPut(k,v)},applyDesign,setCat,setOpt,screen(x,y,z){const v=new V3(x,y,z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},sim(s,fn){const n=Math.round(s*60);for(let i=0;i<n;i++){if(fn)fn(i/60);step(1/60);runQ()}hud()},
   stats(){let sm=0;for(const B of bodies)if(B!==STATIC&&!B.dum)sm=Math.max(sm,B.ps.size);return{t:+G.t.toFixed(1),down:+(G.down/G.total*100).toFixed(1),stat:STATIC.ps.size,n0:G.n0,bodies:bodies.size,biggest:sm,burn:G.nburn,mu:+G.mu.toFixed(2),free:POOLS.box.free.length,hits:G.hits,maxU:+Math.max(0,...[...STATIC.ps].map(p=>p.u||0)).toFixed(2)}}};
 D=starter();level=3;newWorld();menu();$('go').disabled=false;$('go').textContent='START BUILDING';requestAnimationFrame(frame);
 })();
