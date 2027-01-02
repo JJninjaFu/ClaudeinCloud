@@ -76,13 +76,52 @@ renderer.setPixelRatio(1);renderer.shadowMap.enabled=true;renderer.shadowMap.typ
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x1d3324);
 const cam=new THREE.OrthographicCamera(-10,10,10,-10,1,260);
 const view={x:0,y:7,z:0,yaw:.62,pitch:.6,h:44,tyaw:.62};
-scene.add(new THREE.HemisphereLight(0xd6e4f2,0x5a6448,.74));
+const hemi=new THREE.HemisphereLight(0xd6e4f2,0x5a6448,.74);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffe7bd,1.02);sun.position.set(-20,50,46);sun.castShadow=true;
 sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);Object.assign(sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:5,far:150});sun.shadow.bias=-.0015;sun.shadow.normalBias=.05;scene.add(sun);
 const flash=new THREE.PointLight(0xffa040,0,40,1.6);scene.add(flash);
 
 const MAT={plaster:0,concrete:1,glass:2,wood:3,metal:4,cloth:5,leaf:6,brick:7,dummy:8,solar:9,rubber:10};
 const HASH=`float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}`;
+/* ---------- fire glow ----------
+   A coarse grid of light over the whole site. Everything that burns adds to it, three cheap blurs spread it out, and walls, ground,
+   water and smoke all read it back, so 200 fires cost the same as 5. Stored as a flat texture: one x-z slice per height level. */
+const GX=36,GY=16,GZ=24,GC=2.5,GH=2.75,gSrc=new Float32Array(GX*GY*GZ),gTmp=new Float32Array(GX*GY*GZ),gCur=new Float32Array(GX*GY*GZ),gPix=new Uint8Array(GX*GY*GZ*4);
+const glowT=new THREE.DataTexture(gPix,GX,GZ*GY,THREE.RGBAFormat);glowT.minFilter=glowT.magFilter=THREE.LinearFilter;glowT.needsUpdate=true;
+const GU={uGlow:{value:glowT}};
+const GLOW=`uniform sampler2D uGlow;
+  float gslice(vec2 q,float y){return texture2D(uGlow,vec2(q.x/${GX}.,(q.y+y*${GZ}.)/${GZ*GY}.)).r;}
+  float glowAt(vec3 p){vec3 q=vec3(p.x/${GC}+${GX/2}.,p.y/${GH}-.5,p.z/${GC}+${GZ/2}.);if(q.x<0.||q.x>${GX}.||q.z<0.||q.z>${GZ}.||q.y>${GY}.)return 0.;
+    q.z=clamp(q.z,.5,${GZ}.-.5);float y=clamp(q.y,0.,${GY}.-1.001),f=floor(y),g=mix(gslice(q.xz,f),gslice(q.xz,f+1.),y-f);return g*g;}
+  vec3 glowCol(float g){return g*mix(vec3(1.,.30,.05),vec3(1.,.60,.20),g);}\n`;
+/* makes a material pick up the glow: sampled a little way out along the surface normal, so the side facing the fire is the bright one */
+function lit(m,inst){const old=m.onBeforeCompile;m.onBeforeCompile=(q,g)=>{old.call(m,q,g);q.uniforms.uGlow=GU.uGlow;
+    q.vertexShader='varying vec3 vGl;\n'+q.vertexShader.replace('#include <project_vertex>',(inst?'mat3 gi=mat3(instanceMatrix);vec3 gs=vec3(dot(gi[0],gi[0]),dot(gi[1],gi[1]),dot(gi[2],gi[2]));vGl=(instanceMatrix*vec4(transformed,1.)).xyz+normalize(gi*(normal/max(gs,vec3(1e-6))))*1.7;':'vGl=(modelMatrix*vec4(transformed,1.)).xyz+normalize(mat3(modelMatrix)*normal)*1.7;')+'\n#include <project_vertex>');
+    q.fragmentShader='varying vec3 vGl;\n'+GLOW+q.fragmentShader.replace('#include <specularmap_fragment>','#include <specularmap_fragment>\ntotalEmissiveRadiance+=(diffuseColor.rgb*1.5+.035)*glowCol(glowAt(vGl));')};
+  const key='lit'+(lit.n=(lit.n||0)+1);m.customProgramCacheKey=()=>key;return m}
+/* soft halos in the air around the flames */
+const HN=LOW?48:96,hp=new Float32Array(HN*3),hs=new Float32Array(HN*2),hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.BufferAttribute(hp,3));hg.setAttribute('aS',new THREE.BufferAttribute(hs,2));
+const hm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,uniforms:{ppu:{value:10}},
+  vertexShader:'attribute vec2 aS;varying float vA;uniform float ppu;void main(){vA=aS.y;gl_Position=aS.y>0.?projectionMatrix*modelViewMatrix*vec4(position,1.):vec4(9.);gl_PointSize=aS.x*ppu;}',
+  fragmentShader:'varying float vA;void main(){float l=length(gl_PointCoord*2.-1.);if(l>1.)discard;l=1.-l;gl_FragColor=vec4(vec3(1.,.42,.1)*l*l*vA,1.);}'});
+const halos=new THREE.Points(hg,hm);halos.frustumCulled=false;halos.renderOrder=6;scene.add(halos);
+let glowAcc=1,gloom=0;
+function glowAdd(x,y,z,v){const i=Math.floor(x/GC+GX/2),j=Math.floor(y/GH),k=Math.floor(z/GC+GZ/2);if(i<0||j<0||k<0||i>=GX||j>=GY||k>=GZ)return;gSrc[i+GX*(k+GZ*j)]+=v}
+/* one exponential sweep each way along an axis */
+function glowBlur(a,st,n,o1,n1,o2,n2,k){for(let u=0;u<n1;u++)for(let v=0;v<n2;v++){const b=u*o1+v*o2;let c=0,i;for(i=0;i<n;i++)gTmp[i]=c=a[b+i*st]+c*k;c=0;for(i=n;i--;){const s=a[b+i*st];a[b+i*st]=gTmp[i]+c*k;c=s+c*k}}}
+function glowTick(dt,burning){
+  for(const q of G.fl)q.t-=dt;G.fl=G.fl.filter(q=>q.t>0);
+  gloom+=(Math.min(1,G.nburn/110)-gloom)*Math.min(1,dt*.5);sun.intensity=1.02*(1-.42*gloom);hemi.intensity=.74*(1-.34*gloom); /* a big fire's smoke takes the edge off the sun, which is what lets the glow read by day */
+  if((glowAcc+=dt)<.05)return;const ease=1-Math.exp(-glowAcc*9);glowAcc=0;
+  gSrc.fill(0);for(const p of burning)glowAdd(p.wp.x,p.wp.y,p.wp.z,Math.min(1,p.fuel*.4+.2)*rnd(.6,1.4));
+  for(const q of G.gf)glowAdd(q.x,.6,q.z,Math.min(1,q.t*.5)*rnd(.5,1.2));for(const q of G.fl)glowAdd(q.x,q.y,q.z,q.v*q.t/q.l);
+  /* halos sit on the brightest cells */
+  const top=[];for(let i=0;i<gSrc.length;i++)if(gSrc[i]>.2)top.push(i);if(top.length>HN){top.sort((a,b)=>gSrc[b]-gSrc[a]);top.length=HN}
+  const dim=1/Math.sqrt(1+top.length/7);
+  for(let h=0;h<HN;h++){const i=top[h];if(i===undefined){hs[h*2+1]=0;continue}const x=i%GX,k=(i/GX|0)%GZ,j=i/(GX*GZ)|0;hp[h*3]=(x+.5-GX/2)*GC;hp[h*3+1]=(j+.5)*GH;hp[h*3+2]=(k+.5-GZ/2)*GC;const v=Math.min(1,gSrc[i]/4);hs[h*2]=9+v*6;hs[h*2+1]=(.1+.14*v)*dim}
+  hg.attributes.position.needsUpdate=hg.attributes.aS.needsUpdate=true;
+  glowBlur(gSrc,1,GX,GX,GZ,GX*GZ,GY,.6);glowBlur(gSrc,GX,GZ,1,GX,GX*GZ,GY,.6);glowBlur(gSrc,GX*GZ,GY,1,GX,GX,GZ,.58);
+  for(let i=0;i<gSrc.length;i++){const v=1-Math.exp(-gSrc[i]*.085);gCur[i]+=(v-gCur[i])*ease;gPix[i*4]=Math.sqrt(gCur[i])*255}glowT.needsUpdate=true}
 function pieceMaterial(){
   const m=new THREE.MeshLambertMaterial({color:0xffffff});
   m.onBeforeCompile=s=>{
@@ -110,7 +149,7 @@ function pieceMaterial(){
       c=mix(c,vec3(.07,.06,.055)*(1.+n),clamp(vI.y*1.15-(1.-n2)*.3,0.,.94));
       diffuseColor.rgb*=c;`).replace('#include <emissivemap_fragment>',`totalEmissiveRadiance+=vI.z*vec3(1.,.36,.06)*step(.45,h13(vec3(floor(vP.xy/.22),floor(vP.z/.22)+vI.w*9.)));`);
   };
-  return m;
+  return lit(m,true);
 }
 const pmat=pieceMaterial();
 function chunkGeo(){
@@ -146,7 +185,7 @@ function groundTex(S0){
       else{const v=62+vn(X/5,Z/.7,3)*14+r*5;k=[v*.92,v,v*1.16];if(Math.abs(Z-20.5)<.16&&((X%5)+5)%5<2.6)k=[222,176,72];if(Z<16.3||Z>24.7)k=[36,40,46]}}
     const o=(j*N+i)*4;im.data[o]=k[0];im.data[o+1]=k[1];im.data[o+2]=k[2];im.data[o+3]=255}
   x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;return t}
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshLambertMaterial());ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),lit(new THREE.MeshLambertMaterial()));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 /* the places: what stands there, where the water is, where the crane goes */
 const SC={
   apt:{pave:[-14,14,-10,14],road:1,water:[],mast:[-20,-13],start:[-13,10],h:44,name:'apartment block',tree:(x,z)=>!(Math.abs(x)<17&&z>-15&&z<14)},
@@ -157,7 +196,7 @@ const WU={value:0},waterM=new THREE.MeshLambertMaterial({color:0xffffff});waterM
   q.vertexShader='varying vec2 vW2;\n'+q.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW2=(modelMatrix*vec4(position,1.)).xz;');
   q.fragmentShader='varying vec2 vW2;uniform float uT;\n'+HASH+q.fragmentShader.replace('#include <color_fragment>',`vec2 t=floor(vW2/.3);float T=floor(uT*4.)/4.;
     float a=sin(t.x*.11+T*.7+sin(t.y*.23+T*.4)*1.6)+sin(t.y*.31-T*.9+sin(t.x*.09)*2.);float n=h13(vec3(t,floor(T*2.)));
-    vec3 c=mix(vec3(.13,.29,.37),vec3(.2,.42,.5),step(.35,a+n*.5));if(a>1.6&&n>.45)c=vec3(.62,.78,.8);diffuseColor.rgb=c;`)};
+    vec3 c=mix(vec3(.13,.29,.37),vec3(.2,.42,.5),step(.35,a+n*.5));if(a>1.6&&n>.45)c=vec3(.62,.78,.8);diffuseColor.rgb=c;`)};lit(waterM);
 const env=new THREE.Group;scene.add(env);
 function setGround(k){const S0=SC[k];if(!S0.tex)S0.tex=groundTex(S0);ground.material.map=S0.tex;ground.material.needsUpdate=true;env.children.forEach(o=>o.geometry.dispose());env.clear();
   for(const w of S0.water){const m=new THREE.Mesh(new THREE.PlaneGeometry(w[1]-w[0],w[3]-w[2]),waterM);m.rotation.x=-Math.PI/2;m.position.set((w[0]+w[1])/2,.02,(w[2]+w[3])/2);m.receiveShadow=true;env.add(m)}}
@@ -174,11 +213,11 @@ const SN=LOW?260:640,PN=(LOW?1700:4200)+SN,pp=new Float32Array(PN*3),pc=new Floa
 for(let i=0;i<PN;i++)PA.push({t:1,l:0,x:0,y:0,z:0,vx:0,vy:0,vz:0,s:0,k:0});
 const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));pg.setAttribute('aC',new THREE.BufferAttribute(pc,3));pg.setAttribute('aS',new THREE.BufferAttribute(ps,2));
 /* the target's alpha ends up as 1 minus smoke cover, so the outline pass can leave smoke and dust alone */
-const pm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor,uniforms:{ppu:{value:10}},
-  vertexShader:'attribute vec3 aC;attribute vec2 aS;varying vec3 vC;varying float vA;uniform float ppu;void main(){vC=aC;vA=aS.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=max(1.,aS.x*ppu);gl_Position.z-=(.35+aS.x*.5)*2./259.;if(aS.y<=0.)gl_Position=vec4(9.);}',
-  fragmentShader:'varying vec3 vC;varying float vA;'+HASH+'void main(){vec2 p=gl_PointCoord*2.-1.;float n=h13(vec3(floor(gl_FragCoord.xy),floor(vA*24.)));bool soft=vA<.99;if(!soft&&vC.r>.7&&vC.b<.6){float u=(1.-p.y)*.5,w=.62*sqrt(max(0.,1.-u))*(.45+u*.9)+.3*(n-.5);float ax=abs(p.x+.25*sin(u*5.+gl_FragCoord.x*.05));if(ax>w)discard;gl_FragColor=vec4(ax<w*.42&&u<.55?mix(vC,vec3(1.,.86,.36),.6):vC*vec3(1.,.82,.7),1.);return;}float l=length(p);if(l>1.02-(soft?.4:.25)*n)discard;vec3 c=vC*(p.y<-.25?1.12:p.y>.35?.84:1.);gl_FragColor=vec4(c,soft?floor(vA*(l<.55?1.:.6)*8.+.5)/8.:1.);}'});
+const pm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor,uniforms:{ppu:{value:10},uGlow:GU.uGlow},
+  vertexShader:GLOW+'attribute vec3 aC;attribute vec2 aS;varying vec3 vC,vG;varying float vA;uniform float ppu;void main(){vC=aC;vA=aS.y;vG=aS.y>0.&&aS.y<.99?glowCol(glowAt(position-vec3(0.,aS.x*.3,0.)))*(.36+aC*.5):vec3(0.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=max(1.,aS.x*ppu);gl_Position.z-=(.35+aS.x*.5)*2./259.;if(aS.y<=0.)gl_Position=vec4(9.);}',
+  fragmentShader:'varying vec3 vC,vG;varying float vA;'+HASH+'void main(){vec2 p=gl_PointCoord*2.-1.;float n=h13(vec3(floor(gl_FragCoord.xy),floor(vA*24.)));bool soft=vA<.99;if(!soft&&vC.r>.7&&vC.b<.6){float u=(1.-p.y)*.5,w=.62*sqrt(max(0.,1.-u))*(.45+u*.9)+.3*(n-.5);float ax=abs(p.x+.25*sin(u*5.+gl_FragCoord.x*.05));if(ax>w)discard;gl_FragColor=vec4(ax<w*.42&&u<.55?mix(vC,vec3(1.,.86,.36),.6):vC*vec3(1.,.82,.7),1.);return;}float l=length(p);if(l>1.02-(soft?.4:.25)*n)discard;vec3 c=vC*(p.y<-.25?1.12:p.y>.35?.84:1.)+vG*(.8+.45*p.y);gl_FragColor=vec4(c,soft?floor(vA*(l<.55?1.:.6)*8.+.5)/8.:1.);}'});
 const pts=new THREE.Points(pg,pm);pts.frustumCulled=false;pts.renderOrder=5;scene.add(pts);
-/* kinds: 0 fire 1 smoke 2 dust 3 spark 4 bit 5 plume (long-lived, has its own slots so flames never overwrite it) */
+/* kinds: 0 fire 1 smoke 2 dust 3 spark 4 bit 5 plume (long-lived, has its own slots so flames never overwrite it) 6 ember */
 function plume(x,y,z,s,l,g){const p=PA[si];si=(si+1)%SN;p.k=5;p.x=x;p.y=y;p.z=z;p.vx=rnd(-.4,.4);p.vy=rnd(2.6,4.6);p.vz=rnd(-.4,.4);p.s=s;p.l=l;p.t=0;p.g=g;p.w=rnd(6.3)}
 function part(k,x,y,z,vx,vy,vz,s,l,c){const p=PA[pi];pi=pi+1<PN?pi+1:SN;p.k=k;p.x=x;p.y=y;p.z=z;p.vx=vx;p.vy=vy;p.vz=vz;p.s=s;p.l=l;p.t=0;p.c=c||[.6,.54,.45]}
 const FC=[[1,.84,.34],[1,.62,.14],[1,.43,.08],[.76,.18,.05],[.25,.12,.09]];
@@ -189,6 +228,7 @@ function partTick(dt){
     else if(p.k===1){p.vx*=1-dt*.8;p.vz*=1-dt*.8;s*=.6+u*1.7;a=.62*(1-u)}
     else if(p.k===5){const w=G.wind;p.vx+=(w[0]*(.4+u*1.3)+Math.sin(p.w+p.t*1.3)*.5-p.vx)*dt*.9;p.vz+=(w[1]*(.4+u*1.3)+Math.cos(p.w+p.t)*.4-p.vz)*dt*.9;p.vy+=(1.7-p.vy)*dt*.35;s*=.7+3*Math.sqrt(u);const g=p.g+u*.26;c=[g*1.03,g,g*.98];a=.8*Math.min(1,p.t*3)*(1-u*u)}
     else if(p.k===2){const d=Math.exp(-2.2*dt);p.vx*=d;p.vy*=d;p.vz*=d;s*=.8+u*1.9;a=.62*(1-u)}
+    else if(p.k===6){const w=G.wind;p.vx+=(w[0]*1.5+Math.sin(p.w+p.t*5)*2.4-p.vx)*dt*1.6;p.vz+=(w[1]*1.5+Math.cos(p.w*2+p.t*4)*2.4-p.vz)*dt*1.6;p.vy+=(3.4-p.vy)*dt*.8;s*=1-u*.5;c=FC[Math.min(3,u*4|0)];if((p.t*11+p.w|0)%4===0)a=0}
     else{p.vy-=GRAV*dt;if(p.y<.06&&p.vy<0){p.vy*=-.3;p.vx*=.6;p.vz*=.6;p.y=.06}if(p.k===3)c=FC[Math.min(3,u*4|0)]}
     p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
     pp[o]=p.x;pp[o+1]=p.y;pp[o+2]=p.z;pc[o]=c[0];pc[o+1]=c[1];pc[o+2]=c[2];ps[i*2]=s;ps[i*2+1]=a}
@@ -197,7 +237,7 @@ let dustBudget=0;
 function dust(x,y,z,n,sp=2,s=1){for(let i=0;i<n&&dustBudget>0;i++,dustBudget--){const g=rnd(.8,1.1);part(2,x+rnd(-.6,.6),y+rnd(-.3,.5),z+rnd(-.6,.6),rnd(-sp,sp),rnd(0,sp*.8),rnd(-sp,sp),s*rnd(1,2.3),rnd(1.2,3.2),[.62*g,.55*g,.46*g])}}
 
 /* low-res target + upscale with outlines */
-const quadS=new THREE.Scene(),quadC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);let RT,RW=0,RH=0,pixI=1;const PIX=[250,360,540];
+const quadS=new THREE.Scene(),quadC=new THREE.OrthographicCamera(-1,1,1,-1,0,1);let RT,RW=0,RH=0,pixI=2;const PIX=[250,360,540];try{const q=localStorage.getItem('wnb-pix');if(q==='0'||q==='1')pixI=+q}catch(e){}
 const post=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tC:{value:null},tD:{value:null},px:{value:new THREE.Vector2}},
   vertexShader:'varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:`varying vec2 vU;uniform sampler2D tC,tD;uniform vec2 px;
@@ -317,7 +357,7 @@ function stayTick(dt){if(!G.stays)return;
 function closest(p,pt){_v.copy(pt).sub(p.wp).applyQuaternion(_q.copy(p.wq).conjugate());const dx=Math.max(0,Math.abs(_v.x)-p.s[0]/2),dy=Math.max(0,Math.abs(_v.y)-p.s[1]/2),dz=Math.max(0,Math.abs(_v.z)-p.s[2]/2);return Math.hypot(dx,dy,dz)}
 let shake=0;
 function explode(at,rad,pow,fire){
-  at=at.clone();SFX.boom();shake=Math.min(1.6,shake+.8*pow/4);flash.position.copy(at).y+=2;flash.intensity=3.2;dustBudget+=30;
+  at=at.clone();SFX.boom();shake=Math.min(1.6,shake+.8*pow/4);flash.position.copy(at).y+=2;flash.intensity=3.2;dustBudget+=30;G.fl.push({x:at.x,y:at.y+1,z:at.z,v:20*pow/4,t:.5,l:.5});
   const hit=[],push=new Map;
   for(const p of pieces){if(p.kind==='dum'&&!p.B)continue;const d=closest(p,at);if(d>rad)continue;const f=1-d/rad;_v.copy(p.wp).sub(at);const L=_v.length()||1;hit.push([p,f,_v.x/L,_v.y/L,_v.z/L]);
     if(p.B&&p.B!==STATIC){const o=push.get(p.B)||[0,0,0,0];if(f>o[3])push.set(p.B,[_v.x/L,_v.y/L+.35,_v.z/L,f])}}
@@ -345,6 +385,8 @@ function fireTick(dt){
   /* the smoke column: more fire, more and darker smoke; burnt-out pieces keep smouldering for a while */
   const nb=burning.length+G.gf.length*.4;G.sm=Math.min(3,(G.sm||0)+dt*(nb?Math.min(LOW?34:84,5+nb*1.1):0));
   while(G.sm>=1){G.sm--;const q=burning.length&&(rnd()<.85||!G.gf.length)?pick1(burning).wp:G.gf.length?{x:pick1(G.gf).x,y:.5,z:pick1(G.gf).z}:null;if(!q)break;const big=Math.min(1,nb/90);plume(q.x+rnd(-.8,.8),q.y+rnd(.6,1.6),q.z+rnd(-.8,.8),rnd(.8,1.3)+big*.7,rnd(4.5,7)+big*1.6,rnd(.07,.16)+(1-big)*.1)}
+  if(burning.length)for(let n=Math.min(LOW?10:26,2+burning.length*.2)*dt;n>0;n--)if(rnd()<n){const q=pick1(burning).wp;part(6,q.x+rnd(-1,1),q.y+rnd(.3,1.5),q.z+rnd(-1,1),rnd(-1,1),rnd(3,7),rnd(-1,1),rnd(.16,.3),rnd(1.8,4));PA[pi>SN?pi-1:PN-1].w=rnd(6.3)}
+  glowTick(dt,burning);
   for(let i=G.smol.length;i--;){const q=G.smol[i];q.t-=dt;if(q.t<=0||!pieces.has(q.p)||q.p.wp.y<-.2){G.smol.splice(i,1);continue}if(rnd()<dt*.7)plume(q.p.wp.x,q.p.wp.y+.4,q.p.wp.z,rnd(.35,.7),rnd(2.5,4.5),rnd(.3,.42))}
   if(burning.length||G.gf.length)SFX.crackle(clamp(.03+burning.length*.002,0,.16));
   if(fireT<.3)return;const T=fireT;fireT=0;
@@ -537,7 +579,7 @@ function dummyTick(dt){
 
 /* ---------- crane ---------- */
 const crane=new THREE.Group,jib=new THREE.Group,trolley=new THREE.Mesh(new THREE.BoxGeometry(1.4,.5,1.4),new THREE.MeshLambertMaterial({color:0x33363b})),cable=new THREE.Mesh(new THREE.BoxGeometry(.14,1,.14),new THREE.MeshLambertMaterial({color:0x24262a}));let MASTX=-20,MASTZ=-13;
-const ballMesh=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15,2),new THREE.MeshLambertMaterial({color:0x4a4e57}));ballMesh.castShadow=true;scene.add(crane,trolley,cable,ballMesh);
+const ballMesh=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15,2),lit(new THREE.MeshLambertMaterial({color:0x4a4e57})));ballMesh.castShadow=true;scene.add(crane,trolley,cable,ballMesh);
 const T={x:-12,z:9,vx:0,vz:0,tx:-12,tz:9,y:34,h:8,th:8};
 function buildCrane(){crane.clear();jib.clear();const y=new THREE.MeshLambertMaterial({color:0xf5b800}),g=new THREE.MeshLambertMaterial({color:0x7d8087}),bx=(p,x,yy,z,a,b,c,m,rz=0,rx=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),m);o.position.set(x,yy,z);o.rotation.set(rx,0,rz);o.castShadow=true;p.add(o)};
   bx(crane,0,.4,0,4,.8,4,g);for(const i of[-1,1])for(const j of[-1,1])bx(crane,i*.8,T.y/2,j*.8,.24,T.y,.24,y);
@@ -545,6 +587,7 @@ function buildCrane(){crane.clear();jib.clear();const y=new THREE.MeshLambertMat
   jib.position.y=T.y+.8;crane.add(jib);for(const s of[-.6,.6])bx(jib,s,0,15,.2,.2,52,y);bx(jib,0,1.3,17,.2,.2,44,y);for(let k=0;k<22;k++){bx(jib,.3,.65,-3+k*2,.12,1.5,.12,y,.4,k%2?.6:-.6);bx(jib,-.3,.65,-3+k*2,.12,1.5,.12,y,-.4,k%2?.6:-.6)}
   bx(jib,0,-.6,-9.5,2,2.2,2.6,g);bx(jib,1.4,-.7,1.2,1.3,1.7,1.7,g);bx(jib,0,2.2,0,.3,4.4,.3,y);crane.position.set(MASTX,0,MASTZ)}
 const keys={},stick={x:0,y:0},pad={};let liftBtn=0,dragging=false;
+const SWAY={w:1.7,z:.5,max:30};
 function craneTick(dt){
   let ix=stick.x+(pad.x||0)+(keys.KeyD?1:0)-(keys.KeyA?1:0),iy=stick.y+(pad.y||0)+(keys.KeyW?1:0)-(keys.KeyS?1:0);const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}
   if(l>.08){const c=Math.cos(view.yaw),s=Math.sin(view.yaw);T.tx=T.x+(ix*c-iy*s)*5;T.tz=T.z+(-ix*s-iy*c)*5}else if(!dragging&&T.keyed){T.tx=T.x;T.tz=T.z}T.keyed=l>.08;
@@ -554,6 +597,9 @@ function craneTick(dt){
   /* cable: only pulls */
   const L=T.y-T.h,v=ball.b.linvel(),p=ball.b.translation();let nx=p.x-T.x,ny=p.y-T.y,nz=p.z-T.z;const d=Math.hypot(nx,ny,nz)||1;nx/=d;ny/=d;nz/=d;
   if(d+.02>L){const vr=(v.x-T.vx)*nx+v.y*ny+(v.z-T.vz)*nz,want=-clamp((d-L)*7,0,14);if(vr>want){const c=vr-want;v.x-=nx*c;v.y-=ny*c;v.z-=nz*c}}
+  /* the operator steadies the load: without this a 90 ft cable takes 10 s per swing and never settles. It pulls the ball under the trolley like a
+     much shorter cable would, with enough give left for one good follow-through */
+  {const w=SWAY.w,c=2*SWAY.z*w,g=Math.max(0,w*w-GRAV/L);let ax=(T.x-p.x)*g+(T.vx-v.x)*c,az=(T.z-p.z)*g+(T.vz-v.z)*c;const m=Math.hypot(ax,az),q=m>SWAY.max?SWAY.max/m:1;v.x+=ax*q*dt;v.z+=az*q*dt}
   const s=Math.hypot(v.x,v.y,v.z),dp=Math.exp(-.12*dt)*Math.min(1,34/(s||1));ball.b.setLinvel({x:v.x*dp,y:v.y*dp,z:v.z*dp},true);
   /* the ball ploughs through: every piece it breaks costs it some speed */
   if(s>2.6){let vx=v.x*dp,vy=v.y*dp,vz=v.z*dp,hitN=0;_w.set(p.x+vx*dt,p.y+vy*dt,p.z+vz*dt);const at=_w.clone();
@@ -570,7 +616,7 @@ function newWorld(){
   for(const p of PA)p.t=p.l=0;decM.instanceMatrix.array.fill(0);decM.instanceMatrix.needsUpdate=true;
   world=new R.World({x:0,y:-GRAV,z:0});events=new R.EventQueue(true);bodies=new Set;pieces=new Set;byCol=new Map;dirtySet=new Set;
   setGround(kind);[MASTX,MASTZ]=SC[kind].mast;
-  G={t:0,smol:[],wind:[rnd(.8,1.8)*(rnd()<.5?-1:1),rnd(-1.1,.2)],floors,kind,hop:3,nst:floors,ng:1,total:1,down:0,dummies:[],gf:[],bombs:[],charges:[],nburn:0,hits:0,shots:0,cap:[],fail:[],stress:true,over:0,won:false};
+  G={t:0,smol:[],fl:[],wind:[rnd(.8,1.8)*(rnd()<.5?-1:1),rnd(-1.1,.2)],floors,kind,hop:3,nst:floors,ng:1,total:1,down:0,dummies:[],gf:[],bombs:[],charges:[],nburn:0,hits:0,shots:0,cap:[],fail:[],stress:true,over:0,won:false};
   STATIC=mkBody(world.createRigidBody(R.RigidBodyDesc.fixed()),{keep:true});
   {const gb=world.createRigidBody(R.RigidBodyDesc.fixed()),box=(a,b,c,d,y)=>world.createCollider(R.ColliderDesc.cuboid((b-a)/2,2,(d-c)/2).setTranslation((a+b)/2,y-2,(c+d)/2).setFriction(.95),gb);
     if(kind==='bridge'){box(-90,-26,-90,90,0);box(26,90,-90,90,0)}else if(kind==='opera')box(-90,23,-90,16,0);else box(-90,90,-90,90,0);if(SC[kind].water.length)box(-90,90,-90,90,-3.4)}
@@ -646,7 +692,7 @@ function setTool(t){tool=t;document.querySelectorAll('#tools button').forEach(b=
 document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.t));
 const tog=()=>{slow=!slow;$('bSlow').classList.toggle('on',slow)};
 $('bSlow').onclick=tog;$('det').onclick=detonate;$('bRL').onclick=()=>view.tyaw+=Math.PI/4;$('bRR').onclick=()=>view.tyaw-=Math.PI/4;
-$('bPix').onclick=()=>{pixI=(pixI+1)%3;resize()};$('bSnd').onclick=()=>{sndOn=!sndOn;$('bSnd').classList.toggle('on',sndOn)};
+$('bPix').onclick=()=>{pixI=(pixI+1)%3;resize();try{localStorage.setItem('wnb-pix',pixI)}catch(e){}};$('bSnd').onclick=()=>{sndOn=!sndOn;$('bSnd').classList.toggle('on',sndOn)};
 $('bDum').onclick=()=>{if(G.dummies.length>(LOW?16:30))return say('The yard is full of dummies');for(let i=0;i<5;i++){if(G.kind!=='apt'){walker();continue}const s=rnd()<.5?-1:1;dummy(s*rnd(36,42),rnd(15,16),[rnd(-14,14),rnd(10,14)])}say(G.kind==='apt'?'Five more walking in from the street':'Five more dummies')};
 $('bNew').onclick=()=>{$('card').hidden=false;playing=false;ui()};
 addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=true;if(!playing)return;const t={Digit1:'ball',Digit2:'bomb',Digit3:'fire',Digit4:'charge'}[e.code];if(t)setTool(t);if(e.code==='KeyT')tog();if(e.code==='KeyQ')view.tyaw+=Math.PI/4;if(e.code==='KeyE')view.tyaw-=Math.PI/4;if((e.code==='Enter'||e.code==='Space')&&G.charges.length){e.preventDefault();detonate()}});
@@ -677,7 +723,7 @@ function render(dt){
   const a=cam.position.dot(right),b=cam.position.dot(upv);cam.position.addScaledVector(right,Math.round(a/px+rnd(-1,1)*shake*5)*px-a).addScaledVector(upv,Math.round(b/px+rnd(-1,1)*shake*5)*px-b);cam.updateMatrixWorld();
   ballMesh.position.copy(ball.pos);ballMesh.quaternion.copy(ball.q);trolley.position.set(T.x,T.y+.4,T.z);jib.rotation.y=Math.atan2(T.x-MASTX,T.z-MASTZ);
   _v.set(T.x,T.y,T.z);_w.copy(ball.pos);_w.y+=.9;cable.position.copy(_v).add(_w).multiplyScalar(.5);cable.scale.y=_v.distanceTo(_w);cable.quaternion.setFromUnitVectors(Y1,_v.sub(_w).normalize());
-  WU.value=G.t;pm.uniforms.ppu.value=RH/view.h;for(const c of G.charges)c.m.material.emissive.setHex((performance.now()/250|0)%2?0xff3000:0x441000);
+  WU.value=G.t;hm.uniforms.ppu.value=pm.uniforms.ppu.value=RH/view.h;for(const c of G.charges)c.m.material.emissive.setHex((performance.now()/250|0)%2?0xff3000:0x441000);
   renderer.setRenderTarget(RT);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(quadS,quadC)}
 let last=performance.now(),acc=0,hudT=0;
 function tick(real){const ts=slow?.25:1,h=ts/60;acc=Math.min(acc+real*ts,h*(LOW?2:3));while(acc>=h-1e-9){step(h);runQ();acc-=h}}
